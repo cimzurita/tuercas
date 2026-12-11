@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tuercas</title>
+<meta name="theme-color" content="#141a22">
+<meta name="description" content="Juego de cartas: arma tu robot con cuatro piezas sanas antes que los demás.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tuercas">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a quick card game against the computer or friends, playful and a bit mischievous
+   IDEA a junkyard workshop: everyone builds a robot from scraps while rusting the others' parts
+   PICTURE rival robots across the top, the scrap pile in the middle, your robot and your three cards at the bottom
+   COLOUR night-blue steel workshop, one bright colour per part type, warm orange accent for "your move", rust brown for damage
+   TYPE Bungee for titles + Nunito for text */
+:root{color-scheme:dark;--bg:#141a22;--felt:#22303d;--felt2:#0b0f14;--ink:#ecf1f5;--mute:#a4b0bc;--card:#e9edf0;--acc:#ffb02e;--bad:#ff6b5b;--good:#5fd39a;--rust:#b5562a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 40%,var(--felt),var(--bg) 60%,var(--felt2));background-attachment:fixed;color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[data-tg]:focus-visible,[data-pz]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.app{max-width:1100px;margin:0 auto;padding:10px max(14px,3vw) 16px;display:flex;flex-direction:column;gap:12px;min-height:100%}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font:400 28px/1.05 Bungee,sans-serif;margin:0;display:flex;align-items:center;gap:8px}
+h1 svg,h1 .robot{width:34px;height:36px}
+header .sp{flex:1}
+.modetag{font:700 14px Nunito,sans-serif;padding:4px 12px;border-radius:99px;background:#ffffff14;color:var(--mute)}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #ffffff2e;background:#ffffff14;font-weight:800}
+.btn:hover{background:#ffffff24}
+.btn.pri{background:var(--acc);color:#2a1d00;border-color:var(--acc)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.on{outline:3px solid var(--acc)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.status{font:700 17px/1.3 Nunito,sans-serif;padding:10px 14px;border-radius:12px;background:#00000030;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.status .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.status small{font:500 14px Nunito,sans-serif;color:var(--mute)}
+.status .btn{min-height:36px;padding:0 12px;font-size:14px}
+.status .rx{margin-left:auto}
+.clock{flex-basis:100%;display:flex;align-items:center;gap:8px;font:600 14px Nunito,sans-serif;color:var(--mute)}
+.clock .bar{flex:1;height:8px;border-radius:4px;background:#ffffff22;overflow:hidden}
+.clock .bar i{display:block;height:100%;width:100%;background:var(--acc);transition:width .1s linear}
+.clock.low .bar i{background:var(--bad)}
+/* robots */
+.robot{display:block;width:100%;height:auto;overflow:visible}
+.tu-latido{animation:latido 1s ease-in-out infinite}
+@keyframes latido{50%{opacity:.35}}
+.rivals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.rv{position:relative;background:#00000028;border:2px solid transparent;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.rv.on{border-color:var(--acc);background:#ffb02e12}
+.rv.pick{border-color:#ffffff70;border-style:dashed;cursor:pointer}
+.rv.pick:hover{background:#ffffff14}
+.rv.chosen{border-color:var(--acc);border-style:solid;background:#ffb02e26}
+.rv.hit{animation:shake .4s}
+.rv .robot{max-width:150px;margin:0 auto}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.who svg{width:40px;height:40px;flex:none}
+.who b{font:800 16px Nunito,sans-serif;display:block}
+.cnt{font:400 13px Bungee,sans-serif;color:var(--mute)}
+.cnt.alto{color:var(--acc)}
+.badge{font:700 12px Nunito,sans-serif;padding:2px 8px;border-radius:99px;background:#ffffff1c;color:var(--mute)}
+.badge.out{background:var(--bad);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.chip{font:700 11px/1 Nunito,sans-serif;padding:3px 6px;border-radius:99px;background:#00000040;border:1.5px solid var(--c);white-space:nowrap}
+.chip.ox{background:#b5562a55}
+.minis{display:flex;gap:4px;flex-wrap:wrap;align-items:flex-end;justify-content:center}
+.lbl{font-size:12px;color:var(--mute);display:block;margin-bottom:2px}
+/* cartas */
+.tc{position:relative;flex:none;border:0;padding:0;border-radius:10px;background:linear-gradient(160deg,#f4f7f9,#d6dde3);box-shadow:inset 0 0 0 2px #1a2129,inset 0 0 0 5px var(--c),inset 0 0 0 6px #1a2129,0 3px 0 #05070a;color:#18202a;display:grid;place-items:center}
+.tc.mini{width:40px;height:56px;border-radius:7px;box-shadow:inset 0 0 0 1.5px #1a2129,inset 0 0 0 3.5px var(--c),0 2px 0 #05070a;padding:3px}
+.tc.mini svg{width:32px;height:32px}
+.tc.back{background:repeating-linear-gradient(135deg,#334454 0 6px,#2a3948 6px 12px);box-shadow:inset 0 0 0 2px #cfd8df,0 2px 0 #05070a}
+.tc.back::after{content:'⚙';color:#cfd8df;font-size:18px}
+.tc.gone{background:none;box-shadow:none;border:2px dashed #ffffff30}
+.tc.big{width:100%;aspect-ratio:5/7.4;border-radius:12px;grid-template-rows:auto 1fr auto auto;padding:8px 6px 6px;transition:transform .2s;container-type:inline-size}
+.tc.big .tp{font:400 max(10px,8.5cqw)/1 Bungee,sans-serif;color:var(--c);filter:brightness(.7);justify-self:start;padding-left:6px}
+.tc.big svg{width:62%;height:auto}
+.tc.big .nm{font:800 max(12px,11cqw)/1.05 Nunito,sans-serif;text-align:center;padding:0 4px}
+.tc.big .tx{font:700 max(10px,7.2cqw)/1.2 Nunito,sans-serif;text-align:center;padding:2px 6px 4px;color:#45525e}
+button.tc.big:hover{transform:translateY(-4px)}
+.tc.big.sel{transform:translateY(-12px);box-shadow:inset 0 0 0 2px #1a2129,inset 0 0 0 5px var(--c),inset 0 0 0 6px #1a2129,0 0 0 4px var(--acc),0 8px 0 #05070a}
+.tc.big.dim{opacity:.45}
+.tc.big.nop{opacity:.7}
+.tc.big.nop::before{content:'No se puede ahora';position:absolute;top:-9px;left:8%;right:8%;padding:2px 0;border-radius:6px;background:#1a2129d0;color:#fff;font:800 max(9px,7cqw)/1.1 Nunito,sans-serif;text-align:center}
+.tc.big.mk{box-shadow:inset 0 0 0 2px #1a2129,inset 0 0 0 5px var(--c),inset 0 0 0 6px #1a2129,0 0 0 4px var(--bad),0 3px 0 #05070a}
+.tc.flash{animation:pop .4s ease-out}
+@keyframes pop{from{transform:scale(.5) rotate(-8deg)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.tc.flash,.rv.hit,.tu-latido{animation:none}.tc{transition:none}}
+/* centro */
+.mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;align-items:stretch}
+.panel{background:#00000028;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.panel h2{font:400 14px Bungee,sans-serif;margin:0;color:var(--mute)}
+.piles{display:flex;gap:18px;justify-content:center;align-items:flex-end;flex-wrap:wrap}
+.pile{display:grid;justify-items:center;gap:4px;text-align:center}
+.pile small{color:var(--mute);font-size:13px}
+.pile b{font:400 20px Bungee,sans-serif}
+.log{font-size:14px;color:var(--mute);margin:0;padding-left:18px;max-height:140px;overflow:auto}
+/* yo */
+.me{position:relative;background:#00000033;border:2px solid transparent;border-radius:18px;padding:12px;display:grid;grid-template-columns:minmax(120px,210px) 1fr;gap:12px;align-items:start}
+.me.on{border-color:var(--acc)}
+.me .mehead{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mehead svg{width:42px;height:42px;flex:none}
+.mehead .sp{flex:1}
+.myrobot{display:grid;gap:6px}
+.side{display:grid;gap:10px}
+.hand{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:520px;width:100%;margin:0 auto;padding-top:10px}
+.act{background:#ffffff10;border-radius:14px;padding:12px;display:grid;gap:8px}
+.act p{margin:0}
+.act .ask{font-weight:800;color:var(--acc)}
+.act .warn{color:var(--bad);font-weight:800}
+.hint{display:block;color:var(--mute);font-size:14px;text-align:center;margin:0}
+@media(max-width:640px){.me{grid-template-columns:minmax(0,1fr)}.myrobot{max-width:190px;margin:0 auto;width:100%}}
+/* ventanas */
+dialog{border:0;border-radius:18px;background:#1d2833;color:var(--ink);padding:20px;max-width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px #000a}
+dialog::backdrop{background:#000a}
+dialog h2{font:400 24px/1.1 Bungee,sans-serif;margin:0 0 10px}
+dialog p,dialog li{font-size:16px}
+.opts{display:grid;gap:12px;margin:12px 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:44px;min-width:52px;border-radius:10px;border:1px solid #ffffff30;background:#ffffff10;font-weight:800;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#2a1d00;border-color:var(--acc)}
+.seg+small,.opts small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.win{font:400 36px/1.05 Bungee,sans-serif;text-align:center;margin:6px 0}
+.endbot{width:150px;margin:0 auto}
+.rank{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.rank li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:#ffffff10;flex-wrap:wrap}
+.rank li.first{background:#ffb02e26;outline:2px solid var(--acc)}
+.rank .pos{font:400 20px Bungee,sans-serif;width:32px;text-align:center;flex:none}
+.rank svg{width:30px;height:30px;flex:none}
+.rank b{flex:1;font:800 16px Nunito,sans-serif}
+.rank small{color:var(--mute);white-space:nowrap}
+.rules li{margin-bottom:6px}
+.ref{display:grid;gap:6px;margin:8px 0;padding:0;list-style:none}
+.ref li{display:flex;gap:10px;align-items:center;margin:0}
+.announce{position:fixed;left:50%;top:max(12vh,70px);transform:translateX(-50%);z-index:18;width:min(360px,calc(100vw - 28px));background:#18222cf2;border:2px solid var(--acc);border-radius:18px;padding:14px 16px;display:grid;justify-items:center;gap:8px;text-align:center;box-shadow:0 20px 60px #000d;pointer-events:none}
+.announce[hidden]{display:none}
+.announce.show{animation:annIn .28s ease-out}
+.announce b{font:800 18px/1.25 Nunito,sans-serif}
+.announce .tc.big{width:140px}
+@keyframes annIn{from{opacity:0;transform:translate(-50%,-14px) scale(.92)}to{opacity:1;transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.announce.show{animation:none}}
+/* menú */
+.home{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 35%,var(--felt),var(--bg) 60%,var(--felt2));overflow:auto}
+.home[hidden]{display:none}
+.home .ver{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));font-size:12px;color:var(--mute);opacity:.85;font-variant-numeric:tabular-nums;pointer-events:none}
+.home .ver b{color:var(--acc);font-weight:800}
+.home .box{display:grid;gap:12px;width:min(360px,100%);text-align:center}
+.home .logo{display:flex;justify-content:center}
+.home .logo svg,.home .logo .robot{width:120px;height:auto}
+.home h1{justify-content:center;font-size:44px}
+.home .big{min-height:56px;font-size:18px;border-radius:14px}
+.home .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+body.athome{overflow:hidden}
+/* sala en línea */
+.code{font:400 46px/1 Bungee,sans-serif;letter-spacing:.14em;text-align:center;color:var(--acc);margin:4px 0}
+.lobby{display:grid;gap:6px;margin:6px 0 8px}
+.seat{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:#ffffff10;flex-wrap:wrap}
+.seat svg{width:28px;height:28px;flex:none}
+.seat b{flex:1;font:800 16px Nunito,sans-serif}
+.seat small{color:var(--mute);font-size:13px}
+.seat .ctl{flex-basis:100%;display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.seat .seg button{min-height:36px;min-width:0;padding:0 8px;font-size:13px}
+.seat .btn{min-height:36px;padding:0 10px;font-size:13px}
+.seat .btn.danger{background:#b4432f;border-color:#b4432f;color:#fff}
+.txt{width:100%;min-height:44px;border-radius:12px;border:1px solid #ffffff40;background:#00000040;color:var(--ink);padding:0 12px;font:inherit}
+.txt:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.codein{text-transform:uppercase;letter-spacing:.25em;font:400 22px Bungee,sans-serif;text-align:center;max-width:150px}
+.err{color:var(--bad);font-weight:800;margin:6px 0 0;min-height:1.4em}
+/* reacciones */
+.bubble{position:absolute;z-index:6;top:-12px;right:12px;max-width:88%;background:#fff;color:#17131f;font:800 15px/1.2 Nunito,sans-serif;padding:6px 12px;border-radius:14px;box-shadow:0 4px 0 #05070a;pointer-events:none}
+.bubble::after{content:'';position:absolute;bottom:-7px;left:18px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.bubble.new{animation:pop .3s ease-out}
+.reacts{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:15;width:min(520px,calc(100vw - 24px));max-height:62vh;overflow:auto;background:#1d2833;border-radius:16px;padding:12px;box-shadow:0 12px 40px #000c;display:grid;gap:8px}
+.reacts[hidden]{display:none}
+.rg small{color:var(--mute);font-size:13px}
+.rl{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.rbtn{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid #ffffff30;background:#ffffff14;font:800 15px Nunito,sans-serif}
+.rbtn:hover{background:#ffffff26}
+#endReacts{justify-content:center;margin:10px 0 0}
+@media(max-width:760px){.mid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){h1{font-size:22px}.rivals{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.rv{padding:8px}.status{font-size:15px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><svg viewBox="0 0 10 10" aria-hidden="true"></svg>Tuercas</h1>
+    <span class="modetag" id="modeTag"></span>
+    <div class="sp"></div>
+    <button class="btn" id="bRules">Reglas</button>
+    <button class="btn" id="bCfg">Ajustes</button>
+    <button class="btn" id="bOnline" hidden>Sala</button>
+    <button class="btn pri" id="bMenu">Menú</button>
+  </header>
+  <div class="status" id="status"></div>
+  <section class="rivals" id="rivals" aria-label="Rivales"></section>
+  <section class="mid" id="mid">
+    <div class="panel"><h2>Mesa</h2><div class="piles" id="piles"></div></div>
+    <div class="panel"><h2>Lo último</h2><ol class="log" id="log"></ol></div>
+  </section>
+  <section class="me" id="me" aria-label="Tu robot y tu mano"></section>
+</div>
+<div class="reacts" id="reacts" role="dialog" aria-label="Reacciones" hidden></div>
+<div class="announce" id="announce" role="status" aria-live="polite" hidden></div>
+
+<div class="home" id="home" hidden>
+  <div class="box">
+    <div class="logo" id="homeLogo"></div>
+    <h1>Tuercas</h1>
+    <p class="hint" style="margin:0 0 8px">Arma tu robot con cuatro piezas sanas antes que los demás… y llénales de óxido las suyas.</p>
+    <button class="btn pri big" id="hContinue" hidden>Continuar partida</button>
+    <button class="btn pri big" id="hSolo">Contra la computadora</button>
+    <button class="btn big" id="hOnline">En línea con amigos</button>
+    <div class="two"><button class="btn" id="hGames">Partidas</button><button class="btn" id="hRank">Ranking</button></div>
+    <div class="two"><button class="btn" id="hCfg">Ajustes</button><button class="btn" id="hRules">Reglas</button></div>
+    <div class="two"><button class="btn" id="hFriends">👥 Amigos</button><button class="btn" id="hInbox">📬 Buzón</button></div>
+    <button class="btn" id="hTut">🎓 Tutorial</button>
+    <button class="btn" id="hAcct">👤 Crear mi jugador</button>
+  </div>
+  <small class="ver" id="hVer" aria-live="polite"></small>
+</div>
+
+<dialog id="dNew">
+  <h2>Contra la computadora</h2>
+  <div class="opts">
+    <div><b>Rivales</b><div class="seg" id="segBots"></div></div>
+    <div><b>Cómo juega la computadora</b><div class="seg" id="segDiff"></div><small>La distraída a veces juega cualquier cosa; la experta va contra quien está por ganar.</small></div>
+  </div>
+  <div class="row"><button class="btn" id="bCancel">Cancelar</button><button class="btn pri" id="bStart">Repartir</button></div>
+</dialog>
+
+<dialog id="dOnline">
+  <h2>Jugar en línea</h2>
+  <div id="onBody"></div>
+  <p class="err" id="onErr" role="alert"></p>
+  <div class="row" id="onRow"></div>
+</dialog>
+
+<dialog id="dMsg">
+  <h2 id="msgT"></h2>
+  <p id="msgP"></p>
+  <div class="row"><button class="btn pri" id="bMsgOk">Entendido</button></div>
+</dialog>
+
+<dialog id="dLost">
+  <h2>Se perdió la conexión</h2>
+  <p id="lostP"></p>
+  <p class="hint" style="text-align:left;margin:0">Mientras tanto la partida se pausa 60 s y después la computadora juega por ti. Puedes regresar en cualquier momento.</p>
+  <div class="row"><button class="btn" id="bLostExit">Salir de la sala</button><button class="btn pri" id="bLostTry">Reconectar ahora</button></div>
+</dialog>
+
+<dialog id="dCfg">
+  <h2>Ajustes</h2>
+  <div class="opts">
+    <div><b>Tiempo para cada jugada</b><div class="seg" id="segSecs"></div><small>Si se acaba, la computadora juega por ti ese turno. En línea lo elige el anfitrión al crear la sala.</small></div>
+    <div><b>Reacciones</b><div class="seg" id="segReact"></div><small>Globos como «¡Mi pieza!» o «¡Aguas, ya casi!» de los jugadores y de la computadora.</small></div>
+    <div><b>Vibración</b><div class="seg" id="segVibe"></div><small>Vibra cuando te tumban una pieza o alguien está por ganar (en Android).</small></div>
+  </div>
+  <div class="row"><button class="btn pri" id="bCfgOk">Listo</button></div>
+</dialog>
+
+<dialog id="dRules">
+  <h2>Cómo se juega</h2>
+  <ul class="rules">
+    <li>Gana quien arme primero su robot con <b>4 piezas sanas</b> de tipos distintos: cabeza, torso, brazos y ruedas. La <b>pieza universal</b> cuenta como cualquiera que te falte.</li>
+    <li>Cada quien tiene <b>3 cartas</b>. En tu turno <b>juegas una</b> o <b>descartas</b> de 1 a 3; luego robas hasta volver a tener 3.</li>
+    <li><b>Óxido</b>: se pone en una pieza de otro robot del mismo color. Una pieza oxidada no cuenta como sana; con un segundo óxido <b>se cae</b> y va a la pila.</li>
+    <li><b>Aceite</b>: va en tu pieza del mismo color. Si tiene óxido, se lo quita; si está limpia, la protege (un óxido solo le quita el aceite). Con dos aceites queda <b>blindada</b>: ya nada la afecta.</li>
+    <li>Lo universal (morado) sirve con cualquier color.</li>
+    <li>Cuando se acaba el mazo se baraja la pila de descarte.</li>
+    <li><b>En línea:</b> uno crea la sala y comparte el código de 4 letras; los demás lo escriben en «Unirme». De 2 a 6 jugadores; la mesa se completa con la computadora si quieres.</li>
+  </ul>
+  <ul class="ref" id="refList"></ul>
+  <div class="row"><button class="btn pri" id="bRulesOk">Entendido</button></div>
+</dialog>
+
+<dialog id="dEnd">
+  <div class="win" id="endTitle"></div>
+  <div class="endbot" id="endBot"></div>
+  <p id="endText" style="text-align:center"></p>
+  <ol class="rank" id="endRank"></ol>
+  <div class="rl" id="endReacts"></div>
+  <p class="hint" id="endFeed" aria-live="polite" style="min-height:1.4em;margin:6px 0 0"></p>
+  <p class="hint" id="endRematch" aria-live="polite" style="margin:4px 0 0;font-weight:800;color:var(--acc)"></p>
+  <div class="row" style="justify-content:center"><button class="btn" id="bSeeTable">Ver la mesa</button><button class="btn" id="bReplay">Ver repetición</button><button class="btn" id="bEndMenu">Menú</button><button class="btn pri" id="bAgain">Jugar otra vez</button></div>
+</dialog>
+
+<script src="engine.js?v=1"></script>
+<script src="art.js?v=1"></script>
+<script src="supabase-config.js?v=1"></script>
+<script src="avatar.js?v=1"></script>
+<script src="cuenta.js?v=1"></script>
+<script src="voz.js?v=1"></script>
+<script>
+{
+const ART=window.TUArt,TIPOS=TU.TIPOS,CARTAS=TU.CARTAS;
+const NAMES=['Chispa','Perno','Bobina','Remache','Voltio'];
+const ME='#ffb02e',COLORS=['#ff7a6b','#6fc8ff','#b79bff','#7ee08a','#ffd36e'];
+const DIFFS=[['facil','Distraída'],['normal','Normal'],['dificil','Experta']];
+const SECS=[[0,'Sin límite'],[15,'15 s'],[20,'20 s'],[30,'30 s'],[45,'45 s']];
+const STEP=1100,SHOW=1400,ANN=1900;
+// debe coincidir con VERSION de sw.js (tuercas-vN)
+const APP_VERSION='1';
+const PROTO=1,PREFIX='tuercas-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
+const BEAT=2000,SILENT=10000,AWAY=60000;
+// identifica a este celular para volver a su asiento si se cae la conexión
+const TOKEN=(()=>{try{let t=localStorage.getItem('tuercas-token');if(!t){t=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('tuercas-token',t);}return t;}catch(e){return Math.random().toString(36).slice(2);}})();
+const REACTS=[
+  ['lose','Al perder una pieza',['¡Mi pieza!','¡Noooo!','¡Chatarra!','¡Ay, mi robot!']],
+  ['hit','Al tumbar',['¡Toma óxido!','¡Al deshuesadero!','¡Órale!']],
+  ['near','Alguien va a ganar',['¡Aguas, ya casi!','¡Alguien que lo detenga!','Ese robot ya camina…']],
+  ['bluff','Para despistar',['Tengo aceite…','Ni lo intentes','¿Seguro?']],
+  ['final','Final',['¡La revancha!','Bien jugado','¡No manches!']],
+  ['quick','Rápidas',['😂','😱','👏','🤔','🔥','🤖']],
+  // {t} = quien tiene el turno, tal como lo ve cada pantalla
+  ['hurry','Para apurar',['¡Ándale, {t}!','Es para hoy, {t}','¿Te dormiste, {t}?','¡Tic tac, {t}!','¡Muévete, {t}!','Se me oxida la paciencia, {t}']]];
+const PHRASES=REACTS.flatMap(g=>g[2]);
+const GROUP=key=>{let off=0;for(const g of REACTS){if(g[0]===key)return g[2].map((_,k)=>off+k);off+=g[2].length;}return [];};
+
+// S = partida completa (sin conexión o del anfitrión); V = lo que muestra esta pantalla
+let S=null,V=null,net=null,timer=null,gen=0,pick={bots:2,diff:'normal'};
+// repetición abierta: {rec, stops, seat}
+let RP=null;
+let rejoin=null,lastGid='',annKey='',annUntil=0,annT=null,deferT=null,paused=false,pendingFn=null,bubbles={},seenKeys=new Set(),lastSend=0;
+const SEL0=()=>({card:null,p:null,t:null,m:null,desc:null});
+let sel=SEL0();
+let cfg={secs:20,react:true,vibe:true,name:''},clock=null,deadline=0;
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('tuercas-cfg')||'{}'));}catch(e){}
+function saveCfg(){try{localStorage.setItem('tuercas-cfg',JSON.stringify(cfg));}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#888888';
+const diffName=d=>(DIFFS.find(x=>x[0]===d)||DIFFS[1])[1];
+const isOpen=id=>{const d=$(id);return !!(d&&d.open);};
+const sanas=pl=>pl.robot.filter(z=>!z.ox.length).length;
+const TIPO_CARTA={pieza:'Pieza',oxido:'Óxido',aceite:'Aceite'};
+
+/* --- partida (sin conexión o anfitrión) --- */
+function newGame(seats,opt={}){
+  if(TUT&&!opt.tut){TUT=null;Juegos.guia.cerrar();}
+  gen++;clearTimeout(timer);stopClock();
+  paused=false;pendingFn=null;bubbles={};seenKeys=new Set();sel=SEL0();
+  $('reacts').hidden=true;hideAnnounce();hideHome();
+  if(isOpen('dEnd'))$('dEnd').close();
+  S=TU.newGame(seats.map((s,p)=>Object.assign({color:p===0?ME:COLORS[p-1]},s)),opt);
+  S.avs=seats.map(s=>s.av||null);
+  S.t0=Date.now();
+  sync();schedule();
+}
+const myUid=()=>{const c=Juegos.cuenta();return c?c.id:null;};
+const myAv=()=>Juegos.miAvatar()||(window.Avatar?Avatar.deNombre(myName()):null);
+const cleanAv=a=>window.Avatar&&a&&typeof a==='object'&&!Array.isArray(a)?Avatar.normalizar(a):null;
+function offlineGame(bots,diff){
+  newGame([{name:'Tú',kind:'me',uid:myUid(),av:myAv()},...NAMES.slice(0,bots).map(name=>({name,kind:'bot',diff}))]);
+}
+/* --- tutorial: una partida contra una computadora distraída con consejos en el momento justo --- */
+const TUTKEY='tuercas-tutorial';
+let TUT=null;   // {visto:Set}
+const tutHecho=()=>{try{return localStorage.getItem(TUTKEY)==='hecho';}catch(e){return false;}};
+function startTutorial(){
+  if(net){$('msgT').textContent='Estás en una sala';$('msgP').textContent='Sal de la sala para hacer el tutorial.';$('dMsg').showModal();return;}
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  TUT={visto:new Set()};
+  newGame([{name:'Tú',kind:'me',uid:null},{name:'Chispa',kind:'bot',diff:'facil'}],{tut:true});
+  S.tut=true;
+  tutCheck();
+}
+function endTutorial(marcar){
+  if(marcar)try{localStorage.setItem(TUTKEY,'hecho');}catch(e){}
+  TUT=null;Juegos.guia.cerrar();homeTut();
+}
+const vis=(...q)=>q.map(s=>typeof s==='string'?document.querySelector(s):s).find(x=>x&&x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden')||null;
+const enMano=k=>V&&V.players[0].hand.some(id=>id>=0&&CARTAS[id].k===k);
+const TIPS=[
+  {id:'hola',si:()=>true,titulo:'¡Bienvenido a Tuercas!',texto:'Vas a jugar contra <b>Chispa</b>, una computadora distraída. Gana quien arme primero un robot con <b>4 piezas sanas</b>. Esta partida no se guarda ni cuenta para el ranking.',a:()=>null},
+  {id:'robot',si:()=>true,titulo:'Tu robot',texto:'Aquí se arma tu robot: <b>cabeza, torso, brazos y ruedas</b>. Lo punteado es lo que te falta. La pieza universal (morada) cuenta como la que te haga falta.',a:()=>vis('#me .myrobot')},
+  {id:'mano',si:()=>true,titulo:'Tus cartas',texto:'Siempre tienes <b>3 cartas</b>. En tu turno juegas una (o descartas) y robas hasta volver a tener 3.',a:()=>vis('#me .hand')},
+  {id:'rivales',si:()=>true,titulo:'Tu rival',texto:'Aquí ves el robot de cada rival. El número dice cuántas piezas sanas tiene: si llega a 4, gana.',a:()=>vis('#rivals')},
+  {id:'turno',si:()=>myMove()&&!sel.desc,titulo:'¡Es tu turno!',texto:'<b>Toca la carta que vas a jugar.</b> Las que dicen «No se puede ahora» no tienen dónde ponerse: puedes descartarlas.',a:()=>vis('#me .hand')},
+  {id:'oxido',si:()=>myMove()&&enMano('oxido'),titulo:'Tienes óxido',texto:'El óxido va en una pieza <b>de otro robot</b> del mismo color. Una pieza oxidada no cuenta; con un segundo óxido <b>se cae</b>.',a:()=>vis('#me .hand')},
+  {id:'aceite',si:()=>myMove()&&enMano('aceite'),titulo:'Tienes aceite',texto:'El aceite va en <b>tu</b> pieza del mismo color: le quita el óxido o la protege. Con dos aceites queda <b>blindada</b> para siempre.',a:()=>vis('#me .hand')},
+  {id:'elegir',si:()=>myMove()&&sel.card!=null&&!!vis('[data-pz]','.rv.pick'),titulo:'Elige dónde',texto:'Las piezas que parpadean son donde puedes jugar esta carta. <b>Toca una</b> y luego «Jugar».',a:()=>vis('.rv.pick','[data-pz]')},
+  {id:'descarta',si:()=>myMove()&&V.players[0].hand.every(id=>!opsFor(id).length),titulo:'Nada te sirve',texto:'Ninguna carta se puede jugar ahora. Toca <b>«Descartar»</b>, elige de 1 a 3 cartas y roba otras nuevas.',a:()=>vis('[data-x=desc]')},
+  {id:'fin',si:()=>V.phase==='over',titulo:'¡Terminaste el tutorial!',texto:'Ya sabes armar robots. Juega contra la computadora o <b>en línea con tus amigos</b>. Las cartas especiales (Imán, Intercambio, Cortocircuito…) están en «Reglas».',a:()=>null,boton:'Terminar'}
+];
+function tutCheck(){
+  if(!TUT||!V||!S||!S.tut||Juegos.guia.abierta||!$('home').hidden)return;
+  const t=TIPS.find(t=>!TUT.visto.has(t.id)&&t.si());
+  if(!t)return;
+  TUT.visto.add(t.id);
+  Juegos.guia.mostrar({titulo:t.titulo,texto:t.texto,objetivo:t.a(),boton:t.boton,paso:'🎓 Tutorial',saltar:t.id!=='fin',
+    alCerrar:saltado=>{
+      if(saltado||t.id==='fin'){endTutorial(true);if(t.id==='fin'&&isOpen('dEnd'))$('dEnd').close();if(t.id==='fin')showHome();return;}
+      setTimeout(()=>{tutCheck();if(!Juegos.guia.abierta){release();if(myMove())armClock();}},60);
+    }});
+}
+function homeTut(){const b=$('hTut');if(b)b.textContent=tutHecho()?'🎓 Tutorial':'🎓 ¿Primera vez? Aprende a jugar';}
+// al terminar, el anfitrión (o quien jugó contra la computadora) guarda la partida con su repetición
+function saveGame(){
+  const r=S.rec,c=Juegos.cuenta();
+  const datos={clave:S.gid+'-'+r.seed.toString(36),en_linea:S.online,modo:'robot',
+    // «lunas» = piezas sanas al final (el mismo campo que usan los otros juegos)
+    jugadores:r.seats.map((s,i)=>({nombre:(i===0&&c?c.nombre:s.name)||'Jugador',tipo:s.kind==='bot'?'compu':'persona',usuario:i===0?myUid():s.uid||null,lunas:TU.sanas(S,i),...(s.kind==='bot'?{diff:s.diff}:{}),...(Object.keys(S.players[i].feats||{}).length?{hazanas:{...S.players[i].feats}}:{})})),
+    ganador:S.winner,turnos:r.acts.length,duracion_s:Math.round((Date.now()-(S.t0||Date.now()))/1000),
+    jugada:new Date().toISOString(),repeticion:r};
+  Juegos.hazanasGenerales(datos);
+  Juegos.guardar(datos,0);
+  if(S.online&&net&&net.role==='host')S.players.forEach((pl,q)=>{
+    if(pl.kind!=='remote')return;
+    const g=net.guests.find(g=>g.conn.peer===pl.pid);
+    if(g&&g.conn.open)try{g.conn.send({type:'partida',datos,asiento:q});}catch(e){}
+  });
+}
+let guestRep=null;
+// la pantalla se queda quieta mientras hay una ventana abierta (sin conexión) o el menú
+const held=()=>paused||(!(S&&S.online)&&S&&S.tut&&Juegos.guia.abierta)||(!(S&&S.online)&&['dEnd','dRules','dCfg'].some(isOpen));
+function later(fn,ms){clearTimeout(timer);const g=gen;timer=setTimeout(()=>{if(g!==gen)return;if(held()){pendingFn=fn;return;}fn();},ms);}
+function release(){if(held())return;const f=pendingFn;pendingFn=null;if(f)f();}
+function awayLeft(){let w=0;if(S&&S.online)S.players.forEach(p=>{if(p.away)w=Math.max(w,p.awayUntil-Date.now());});return w;}
+function expireAway(){
+  let ch=false;
+  S.players.forEach(p=>{if(p.away&&Date.now()>=p.awayUntil){p.away=false;p.kind='bot';p.diff='normal';p.off=true;ch=true;S.log.unshift(`La computadora juega por ${p.name} hasta que regrese.`);}});
+  return ch;
+}
+function schedule(){
+  clearTimeout(timer);stopClock();
+  if(!S)return;
+  if(S.online&&S.phase!=='over'&&S.players.some(p=>p.away)){
+    if(awayLeft()>0){later(()=>{expireAway();sync();schedule();},1000);return;}
+    expireAway();sync();
+  }
+  if(S.phase==='done'){later(()=>{TU.endTurn(S);sync();schedule();},SHOW);return;}
+  if(S.phase==='over')return;
+  const who=S.turn,pl=S.players[who];
+  if(pl.kind==='bot'){later(()=>botStep(who),STEP);return;}
+  if(S.online&&S.secs)later(timeOut,S.secs*1000+(pl.kind==='me'?0:1500));
+  if(pl.kind==='me')armClock();
+}
+function act(fn){
+  if(S.online&&awayLeft()>0)return false;
+  const before=S.players.map((_,i)=>TU.sanas(S,i)),r=fn();
+  if(!r)return false;
+  afterAction(before);sync();schedule();
+  return true;
+}
+function botStep(i){
+  if(!S||S.players[i].kind!=='bot')return;
+  if(S.phase==='play'&&S.turn===i)act(()=>TU.play(S,i,TU.botMove(S,i)));
+}
+function timeOut(){
+  if(!S||S.phase!=='play')return;
+  const i=S.turn;if(S.players[i].kind==='bot')return;
+  S.log.unshift(`Se acabó el tiempo de ${i===S.you?'tu jugada':S.players[i].name}: la computadora juega por ese turno.`);
+  act(()=>TU.play(S,i,TU.autoMove(S,i)));
+}
+// reacciones de la computadora: le tumban una pieza, tumba una, alguien está por ganar o termina
+function afterAction(before){
+  const L=S.last,bots=S.players.map((_,i)=>i).filter(i=>S.players[i].kind==='bot'),any=a=>a[Math.floor(Math.random()*a.length)];
+  if(S.phase==='over'){const l=bots.filter(i=>i!==S.winner);if(l.length)botSay(any(l),'final',.7,1200);return;}
+  if(L&&L.efecto==='cae'){
+    if(S.players[L.tp].kind==='bot')botSay(L.tp,'lose',.6,500);
+    if(S.players[L.p].kind==='bot')botSay(L.p,'hit',.4,1200);
+  }
+  const close=S.players.findIndex((_,i)=>TU.sanas(S,i)===TU.META-1&&before[i]<TU.META-1);
+  if(close>=0){const o=bots.filter(i=>i!==close);if(o.length)botSay(any(o),'near',.6,1500);}
+}
+// muestra S aquí y manda a cada invitado solo lo que puede ver
+function viewFor(q){
+  const v=TU.view(S,q),n=S.players.length;
+  v.players.forEach((p,k)=>{const sp=S.players[(k+q)%n];p.off=!!sp.off;p.away=!!sp.away;p.av=S.avs?S.avs[(k+q)%n]:null;});
+  const a=S.players.findIndex(p=>p.away);
+  v.pause=a>=0?{p:(a-q+n)%n,left:Math.max(0,S.players[a].awayUntil-Date.now())}:null;
+  return v;
+}
+// quien mira ve la mesa desde el anfitrión, sin ninguna mano a la vista
+function watchView(){
+  const v=viewFor(0);
+  v.players.forEach(p=>{p.me=false;});
+  if(v.phase!=='over')v.players[0].hand=v.players[0].hand.map(()=>-1);
+  if(v.last)v.last.recicla=null;
+  v.mira=true;return v;
+}
+const MAXMIRA=8;
+function promoteWatchers(){
+  if(!net||net.role!=='host'||!net.watchers||!net.watchers.length)return false;
+  let moved=false;
+  while(net.watchers.length&&1+net.guests.length+net.bots.length<6){const w=net.watchers.shift();w.rematch=false;net.guests.push(w);moved=true;}
+  return moved;
+}
+function sync(){
+  if(S.phase==='over'&&!S.saved&&S.rec&&!S.tut){S.saved=true;try{saveGame();}catch(e){}}
+  V=viewFor(0);render();afterView();tutCheck();
+  if(S.online&&net&&net.role==='host'){
+    S.players.forEach((pl,q)=>{
+      if(pl.kind!=='remote')return;
+      const g=net.guests.find(g=>g.conn.peer===pl.pid);
+      if(g&&g.conn.open)g.conn.send({type:'state',v:viewFor(q)});
+    });
+    if(net.watchers&&net.watchers.length){const v=watchView();net.watchers.forEach(w=>{if(w.conn.open)w.conn.send({type:'state',v});});}
+    if(S.phase==='over'&&promoteWatchers())lobbyChanged();
+  }
+}
+/* --- reloj: sin conexión decide; en línea solo muestra el del anfitrión --- */
+function stopClock(){clearInterval(clock);clock=null;}
+function myMove(){return !RP&&V&&!V.mira&&!V.pause&&V.phase==='play'&&V.turn===0;}
+function armClock(){
+  stopClock();
+  if(!myMove()||!V.secs)return;
+  if(!V.online&&held())return;
+  deadline=Date.now()+V.secs*1000;tick();clock=setInterval(tick,100);
+}
+function drawClock(){
+  const box=$('clock');if(!box||!V)return;
+  const left=Math.max(0,deadline-Date.now());
+  box.querySelector('i').style.width=(left/(V.secs*10))+'%';
+  box.querySelector('span').textContent=Math.ceil(left/1000)+' s';
+  box.classList.toggle('low',left<4000);
+}
+function tick(){drawClock();if(Date.now()>=deadline){stopClock();if(S&&!S.online)timeOut();}}
+
+/* --- mis jugadas: las reglas se revisan sobre lo que ve esta pantalla --- */
+const opsFor=id=>V&&id!=null&&id>=0?TU.opciones({players:V.players,pila:Array(V.pila)},0,id):[];
+const mismo=o=>(o.p??null)===sel.p&&(o.t??null)===sel.t&&(o.m??null)===sel.m;
+// qué falta elegir de la carta marcada: falta '' = lista; 'suya' = pieza de otro; 'mia' = pieza mía; 'robot' = un rival
+function etapa(){
+  const ops=opsFor(sel.card),k=sel.card!=null&&CARTAS[sel.card].k,pz={},by=(o,j,t)=>{(pz[j]=pz[j]||[]).includes(t)||pz[j].push(t);};
+  if(!ops.length)return {ops,falta:'nada',pz};
+  const mv=ops.find(mismo);
+  if(mv)return {ops,falta:'',mv,pz};
+  if(k==='aceite'){ops.forEach(o=>by(o,0,o.t));return {ops,falta:'mia',pz};}
+  if(k==='cambio'&&sel.p!=null){ops.filter(o=>o.p===sel.p&&o.t===sel.t).forEach(o=>by(o,0,o.m));return {ops,falta:'mia',pz};}
+  if(k==='oxido'||k==='iman'||k==='cambio'){ops.forEach(o=>by(o,o.p,o.t));return {ops,falta:'suya',pz};}
+  if(k==='corto')return {ops,falta:'robot',pz,robots:[...new Set(ops.map(o=>o.p))]};
+  return {ops,falta:'nada',pz};
+}
+function pickCard(id){
+  if(sel.card===id){sel=SEL0();return;}
+  sel=SEL0();sel.card=id;
+  const ops=opsFor(id);
+  if(ops.length===1){const o=ops[0];sel.p=o.p??null;sel.t=o.t??null;sel.m=o.m??null;}
+}
+function sendMove(mv){
+  if(!myMove())return;
+  sel=SEL0();
+  if(net&&net.role==='guest'){if(net.conn&&net.conn.open)net.conn.send({type:'act',move:mv,tick:V.tick});render();return;}
+  act(()=>TU.play(S,0,mv));
+}
+
+/* --- dibujo --- */
+const cardName=id=>TU.nombre(id);
+function cardBig(id,o={}){
+  if(id==null)return '';
+  if(id<0)return `<span class="tc big back" aria-label="Carta boca abajo"></span>`;
+  const c=CARTAS[id],tag=o.btn?'button':'span';
+  return `<${tag} class="tc big ${o.cls||''}" style="--c:${ART.color(id)}" ${o.btn?`data-hc="${id}"`:''} aria-label="${esc(cardName(id))}"><span class="tp">${TIPO_CARTA[c.k]||'Especial'}</span>${ART.art(id)}<span class="nm">${esc(cardName(id))}</span><span class="tx">${esc(TU.texto(id))}</span></${tag}>`;
+}
+function cardMini(id,o={}){
+  if(id==null)return `<span class="tc mini gone"></span>`;
+  if(id<0)return `<span class="tc mini back" aria-label="Carta boca abajo"></span>`;
+  return `<span class="tc mini ${o.cls||''}" style="--c:${ART.color(id)}" title="${esc(cardName(id))}" aria-label="${esc(cardName(id))}">${ART.art(id)}</span>`;
+}
+function face(color,happy,pl){
+  if(window.Avatar&&pl)return Avatar.dibujar(pl.av||Avatar.deNombre(pl.name),{cabeza:true,quieto:true,borde:col(color),triste:!happy});
+  return `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="${col(color)}"/></svg>`;
+}
+function chips(pl){
+  return `<div class="chips">${pl.robot.map(z=>`<span class="chip ${z.ox.length?'ox':''}" style="--c:${TIPOS[z.t].c}">${TIPOS[z.t].n}${z.ox.length?' · oxidada':z.ac.length>=2?' · 🛡️':z.ac.length?' · aceite':''}</span>`).join('')}</div>`;
+}
+function badges(pl){
+  return pl.away?'<span class="badge out">🔌 Reconectando…</span>':pl.off?'<span class="badge">🔌 Juega la computadora</span>':V.online&&pl.kind==='bot'?'<span class="badge">Computadora</span>':'';
+}
+const cuenta=pl=>{const s=sanas(pl);return `<span class="cnt ${s>=TU.META-1?'alto':''}" aria-label="${s} de 4 piezas sanas">${s}/4</span>`;};
+function renderIdle(){
+  $('modeTag').textContent='';
+  const msg=!net?'Elige en el menú cómo quieres jugar.':net.role==='host'?(net.code?`Sala ${net.code}: invita a tus amigos y reparte.`:'Abriendo la sala…')
+    :net.state==='connected'?'Esperando a que el anfitrión reparta…':'Conectando con la sala…';
+  $('status').innerHTML=`<span class="dot" style="background:${ME}"></span><span>${esc(msg)}</span>`;
+  ['rivals','piles','log'].forEach(k=>$(k).innerHTML='');
+  $('mid').hidden=true;hideAnnounce();
+  $('me').className='me';$('me').innerHTML='';$('me').hidden=true;
+}
+function statusMsg(){
+  const P=V.players,cur=P[V.turn];
+  if(V.phase==='over')return P[V.winner].me?'¡Tu robot está completo! Ganaste.':`${P[V.winner].name} armó su robot y ganó.`;
+  if(V.pause){const a=V.players[V.pause.p];return `Pausa: ${a.name} perdió la conexión. Esperamos ${Math.ceil(V.pause.left/1000)} s a que regrese…`;}
+  if(V.phase==='done')return '';
+  if(cur.me)return sel.desc?'Elige las cartas que vas a descartar.':'Tu turno: juega una carta o descarta.';
+  return `Turno de ${cur.name}…`;
+}
+function render(){
+  if(!V){renderIdle();return;}
+  $('mid').hidden=false;$('me').hidden=false;
+  const P=V.players,my=myMove(),over=V.phase==='over';
+  if(!my)sel=SEL0();
+  const E=my&&sel.card!=null?etapa():{falta:'nada',pz:{}};
+  const done=(V.phase==='done'||over)&&V.last;
+  $('modeTag').textContent=`${V.mira?'👀 Mirando · ':''}${V.deck} en el mazo`;
+  const msg=statusMsg(),cur=P[V.turn];
+  const clk=my&&V.secs?`<span class="clock" id="clock"><span>${V.secs} s</span><span class="bar"><i></i></span></span>`:'';
+  const res=over?'<button class="btn" data-x="result">Ver resultado</button>':'';
+  const rb=cfg.react&&!V.mira?`<button class="btn rx" data-x="reacts" aria-expanded="${!$('reacts').hidden}">💬 Reaccionar</button>`:'';
+  $('status').innerHTML=`<span class="dot" style="background:${col(cur.color)}"></span>${msg?`<span>${esc(msg)}</span>`:''}<small>${V.log[0]?esc(V.log[0]):''}</small>${res}${rb}${clk}`;
+  if(clock)drawClock();
+  // rivales
+  $('rivals').innerHTML=P.slice(1).map((pl,i)=>{
+    const k=i+1,can=E.falta==='robot'&&E.robots.includes(k);
+    const cls=['rv',V.turn===k&&!over?'on':'',can?'pick':'',sel.p===k?'chosen':'',done&&V.last.tp===k?'hit':''].join(' ');
+    return `<div class="${cls}" data-rob="${k}" ${can?`data-tg="${k}" role="button" tabindex="0" aria-label="Elegir a ${esc(pl.name)}"`:''}>${bubble(k)}
+      <div class="who">${face(pl.color,true,pl)}<div><b>${esc(pl.name)}</b>${cuenta(pl)}</div>${badges(pl)}</div>
+      ${ART.robot(pl.robot,{elegibles:E.falta==='suya'?E.pz[k]:null,marcar:sel.p===k?sel.t:null})}${chips(pl)}
+      <div class="minis">${pl.hand.map(id=>cardMini(id)).join('')}</div>
+    </div>`;}).join('');
+  // centro
+  $('piles').innerHTML=`<div class="pile"><span class="tc mini back"></span><b>${V.deck}</b><small>en el mazo</small></div>
+    <div class="pile">${V.tope==null?cardMini(null):cardMini(V.tope,{cls:done&&V.last.card===V.tope?'flash':''})}<b>${V.pila}</b><small>en la pila</small></div>`;
+  $('log').innerHTML=V.log.slice(1,7).map(t=>`<li>${esc(t)}</li>`).join('');
+  // yo
+  const me=P[0];
+  $('me').className='me '+(V.turn===0&&!over?'on':'');
+  const hand=me.hand.map(id=>{
+    if(id<0)return cardBig(id);
+    const nop=my&&!sel.desc&&!opsFor(id).length,mk=sel.desc&&sel.desc.includes(id);
+    return cardBig(id,{btn:my,cls:[sel.card===id?'sel':'',sel.card!=null&&sel.card!==id?'dim':'',nop?'nop':'',mk?'mk sel':''].join(' ')});
+  }).join('');
+  $('me').innerHTML=`${bubble(0)}<div class="mehead">${face(me.color,true,me)}<b style="font:800 18px Nunito,sans-serif">${me.me?'Tu robot':'Robot de '+esc(me.name)}</b>${cuenta(me)}${badges(me)}</div>
+    <div class="myrobot" data-rob="0">${ART.robot(me.robot,{elegibles:E.falta==='mia'?E.pz[0]:null,marcar:sel.card!=null&&CARTAS[sel.card].k==='aceite'?sel.t:sel.m})}${chips(me)}</div>
+    <div class="side"><div class="hand">${hand}</div>${V.mira?'<p class="hint">👀 Estás mirando: no ves las cartas de nadie. Entras a la mesa cuando termine la partida.</p>':''}${actionPanel(my,E)}</div>`;
+}
+function actionPanel(my,E){
+  if(TUT)setTimeout(tutCheck,0);
+  if(!my)return '';
+  if(sel.desc){
+    const n=sel.desc.length;
+    return `<div class="act"><p class="ask">Toca de 1 a 3 cartas para descartarlas. Después robas otras.</p>
+      <div class="row" style="margin-top:4px"><button class="btn" data-x="nodesc">Cancelar</button><button class="btn pri" data-x="descgo" ${n?'':'disabled'}>Descartar${n?` ${n} ${n===1?'carta':'cartas'}`:''}</button></div></div>`;
+  }
+  if(sel.card==null)return `<p class="hint">Toca la carta que vas a jugar.</p><div class="row" style="justify-content:center;margin:0"><button class="btn" data-x="desc">Descartar</button></div>`;
+  const id=sel.card,k=CARTAS[id].k;
+  let h=`<div class="act"><b style="font:800 17px Nunito,sans-serif">${esc(cardName(id))}</b><p>${esc(TU.texto(id))}</p>`;
+  const nombreDe=j=>j==null||!V.players[j]?'':j===0?'tu':'de '+esc(V.players[j].name);
+  if(E.falta==='nada')h+=`<p class="warn">Ahora no se puede jugar: elige otra carta o descártala.</p>`;
+  else if(E.falta==='suya')h+=`<p class="ask">${k==='cambio'?'Primero toca la pieza de otro robot que quieres.':'Toca la pieza de otro robot que parpadea.'}</p>`;
+  else if(E.falta==='mia')h+=`<p class="ask">${k==='cambio'?`Ahora toca la pieza tuya que das a cambio de ${TIPOS[sel.t].n} ${nombreDe(sel.p)}.`:'Toca la pieza de tu robot que parpadea.'}</p>`;
+  else if(E.falta==='robot')h+=`<p class="ask">Toca el robot al que salta tu óxido.</p>`;
+  else if(E.mv){
+    const L=E.mv,t=L.t!=null?TIPOS[L.t].n:'';if(!(k in {pieza:1,oxido:1,aceite:1,iman:1,cambio:1,corto:1,tormenta:1,reciclaje:1}))return h;
+    const que={pieza:'La pones en tu robot.',oxido:`Sobre ${t} ${nombreDe(L.p)}.`,aceite:`Sobre tu ${t}.`,iman:`Te llevas ${t} ${nombreDe(L.p)}.`,
+      cambio:L.m!=null?`Das tu ${TIPOS[L.m].n} por ${t} ${nombreDe(L.p)}.`:'',corto:L.p!=null?`Tu óxido salta al robot ${nombreDe(L.p)}.`:'',tormenta:'Todos pasan sus cartas a la izquierda.',reciclaje:V.tope!=null?`Tomas ${cardName(V.tope)} de la pila.`:''}[k];
+    h+=`<p class="ask">${que}</p>`;
+  }
+  h+=`<div class="row" style="margin-top:4px"><button class="btn" data-x="cancel">Cambiar de carta</button>${E.falta==='nada'?`<button class="btn" data-x="desc1">Descartarla</button>`:''}<button class="btn pri" data-x="go" ${E.mv?'':'disabled'}>Jugar</button></div></div>`;
+  return h;
+}
+// aviso en todas las pantallas: quién jugó qué
+function hideAnnounce(){clearTimeout(annT);annUntil=0;$('announce').hidden=true;}
+function announce(){
+  if(!V||!V.last||!['done','over'].includes(V.phase))return;
+  const L=V.last,key=V.gid+':'+V.tick;
+  if(key===annKey)return;
+  annKey=key;
+  const txt=V.phase==='over'?V.log[1]:V.log[0];
+  $('announce').innerHTML=`<b>${esc(txt||'')}</b>${L.card!=null?cardBig(L.card):''}`;
+  const el=$('announce');el.hidden=false;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+  annUntil=Date.now()+ANN;clearTimeout(annT);annT=setTimeout(()=>{$('announce').hidden=true;},ANN);
+}
+function afterView(){
+  if(!V)return;
+  announce();
+  if(Date.now()<annUntil&&V.phase==='over'){clearTimeout(deferT);deferT=setTimeout(afterView,annUntil-Date.now()+40);return;}
+  const key=k=>V.gid+':'+k,L=V.last;
+  if(L&&L.efecto==='cae'&&L.tp===0&&V.players[0].me&&!seenKeys.has(key('c'+V.tick))){seenKeys.add(key('c'+V.tick));buzz([60,40,160]);}
+  V.players.forEach((p,k)=>{if(k>0&&sanas(p)===TU.META-1&&!seenKeys.has(key('n'+k+':'+V.tick))){seenKeys.add(key('n'+k+':'+V.tick));if(!seenKeys.has(key('nn'+k))){seenKeys.add(key('nn'+k));buzz([80,60,80]);}}});
+  if(V.phase==='over'&&!seenKeys.has(key('fin'))){seenKeys.add(key('fin'));showEnd();}
+}
+function showEnd(){
+  const P=V.players,w=P[V.winner],guest=net&&net.role==='guest';
+  $('endTitle').textContent=w.me?'¡Ganaste!':`Ganó ${w.name}`;
+  $('endBot').innerHTML=ART.robot(w.robot);
+  $('endText').textContent=(w.me?'Tu robot quedó completo.':`El robot de ${w.name} quedó completo.`)+(V.mira?' Ahora entras a la mesa: espera a que el anfitrión reparta.':guest?' Pide la revancha o espera a que el anfitrión reparta otra vez.':'');
+  const rows=P.map((p,k)=>({p,k,s:sanas(p)})).sort((a,b)=>(b.k===V.winner)-(a.k===V.winner)||b.s-a.s||b.p.robot.length-a.p.robot.length);
+  $('endRank').innerHTML=rows.map((r,i)=>`<li class="${r.k===V.winner?'first':''}"><span class="pos">${i+1}°</span>${face(r.p.color,true,r.p)}<b>${esc(r.p.me?'Tú':r.p.name)}</b><small>${r.s} ${r.s===1?'pieza sana':'piezas sanas'}</small></li>`).join('');
+  $('endFeed').textContent='';$('endReacts').hidden=!cfg.react;
+  $('bAgain').textContent=guest?(net.asked===V.gid?'Esperando al anfitrión…':'Quiero revancha'):net?'Revancha':'Jugar otra vez';
+  $('bAgain').disabled=!!guest&&net.asked===V.gid;showRematch();
+  $('bReplay').hidden=guest?!(guestRep&&guestRep.clave.startsWith(V.gid+'-')):(!S||!S.rec);
+  if(!isOpen('dEnd'))$('dEnd').showModal();
+}
+
+/* --- reacciones --- */
+function buzz(p){if(cfg.vibe&&navigator.vibrate)try{navigator.vibrate(p);}catch(e){}}
+function frase(i,k){
+  const t=PHRASES[i];
+  if(!t.includes('{t}'))return t;
+  const q=!V||V.phase==='over'?-1:V.turn;
+  const pl=V&&V.players[q],n=!pl||q===k?'':q===0?'tú':pl.name;
+  return n?t.replace('{t}',n):t.replace(', {t}','');
+}
+function bubble(k){const b=bubbles[k];return b&&cfg.react?`<div class="bubble${Date.now()-b.t<300?' new':''}" data-k="${k}" role="status">${esc(b.txt)}</div>`:'';}
+function showBubble(k,i){
+  if(!cfg.react||!V||!V.players[k]||!(i>=0&&i<PHRASES.length))return;
+  const id=Math.random(),txt=frase(i,k);
+  bubbles[k]={i,id,txt,t:Date.now()};render();
+  if(k!==0)buzz(30);
+  if(isOpen('dEnd')){const pl=V.players[k];$('endFeed').textContent=`${pl.me?'Tú':pl.name}: ${txt}`;}
+  setTimeout(()=>{if(bubbles[k]&&bubbles[k].id===id){delete bubbles[k];document.querySelectorAll(`.bubble[data-k="${k}"]`).forEach(e=>e.remove());}},2600);
+}
+function react(seat,i){
+  const pl=S&&S.players[seat];
+  if(!pl||!Number.isInteger(i)||i<0||i>=PHRASES.length)return;
+  if(Date.now()-(pl.rt||0)<1500)return;
+  pl.rt=Date.now();
+  showBubble(seat,i);
+  if(S.online&&net&&net.role==='host'){
+    const n=S.players.length;
+    S.players.forEach((p,q)=>{if(p.kind!=='remote')return;const g=net.guests.find(g=>g.conn.peer===p.pid);if(g&&g.conn.open)g.conn.send({type:'react',p:(seat-q+n)%n,i});});
+  }
+}
+function botSay(seat,key,prob,delay){
+  if(Math.random()>=prob)return;
+  const opts=GROUP(key),i=opts[Math.floor(Math.random()*opts.length)],gg=gen;
+  setTimeout(()=>{if(gg===gen&&S&&S.players[seat]&&S.players[seat].kind==='bot')react(seat,i);},delay);
+}
+function sendReact(i){
+  if(!V||Date.now()-lastSend<2000)return;
+  lastSend=Date.now();$('reacts').hidden=true;
+  if(net&&net.role==='guest'){if(net.conn&&net.conn.open)net.conn.send({type:'react',i});}
+  else if(S)react(0,i);
+}
+function buildReacts(){
+  let k=0;
+  $('reacts').innerHTML=REACTS.map(([,g,list])=>`<div class="rg"><small>${g}</small><div class="rl">${list.map(t=>`<button class="rbtn" data-r="${k++}">${esc(t)}</button>`).join('')}</div></div>`).join('');
+  $('endReacts').innerHTML=[...GROUP('final'),...GROUP('quick')].map(i=>`<button class="rbtn" data-r="${i}">${esc(PHRASES[i])}</button>`).join('');
+}
+
+/* --- en línea: un celular crea la sala y lleva la partida; los demás mandan sus jugadas --- */
+const myName=()=>cfg.name||'Anfitrión';
+function loadPeer(){
+  if(window.Peer)return Promise.resolve();
+  return new Promise((ok,ko)=>{const s=document.createElement('script');s.src='vendor/peerjs.min.js';s.onload=ok;s.onerror=()=>ko(new Error('No se pudo cargar el módulo de conexión. Revisa tu internet.'));document.head.append(s);});
+}
+function netError(err){
+  const t=err&&err.type;
+  if(t==='peer-unavailable')return 'No existe una sala con ese código.';
+  if(t==='browser-incompatible')return 'Este navegador no permite jugar en línea.';
+  if(t==='unavailable-id')return 'No se pudo crear la sala. Intenta otra vez.';
+  if(['network','server-error','socket-error','socket-closed','disconnected'].includes(t))return 'No hay conexión con el servidor de salas. Revisa tu internet.';
+  return 'Error de conexión'+(t?` (${t})`:'')+'.';
+}
+function setErr(t){$('onErr').textContent=t||'';}
+function saveName(){const i=$('inName');if(i){cfg.name=i.value.trim().slice(0,16);saveCfg();}}
+function stopLocal(){if(TUT){TUT=null;Juegos.guia.cerrar();}gen++;clearTimeout(timer);stopClock();hideAnnounce();paused=false;pendingFn=null;bubbles={};S=null;V=null;['dEnd'].forEach(d=>{if(isOpen(d))$(d).close();});render();}
+function homeIfIdle(){if(!S&&!net)showHome();}
+function teardown(){if(!net)return;if(window.Voz)Voz.desconectar();const n=net;net=null;clearInterval(n.hb);try{n.peer.destroy();}catch(e){}headerRender();}
+function headerRender(){$('bOnline').textContent=net&&net.code?`Sala ${net.code}`:'Sala';$('bOnline').hidden=!net;Juegos.presencia();}
+function lost(msg,title){
+  if(!net)return;
+  teardown();S=null;V=null;stopClock();render();
+  ['dOnline','dEnd'].forEach(d=>{if(isOpen(d))$(d).close();});
+  $('msgT').textContent=title||'Sala cerrada';$('msgP').textContent=msg;$('dMsg').showModal();
+}
+function leaveRoom(){
+  if(!net)return;
+  if(net.role==='host'){
+    const gs=net.guests.concat(net.watchers||[]),peer=net.peer;clearInterval(net.hb);
+    gs.forEach(g=>{try{if(g.conn.open)g.conn.send({type:'bye'});}catch(e){}});
+    Voz.desconectar();net=null;headerRender();setTimeout(()=>{try{peer.destroy();}catch(e){}},400);
+    if(S&&S.online)stopLocal();
+  }else{teardown();stopLocal();}
+  setErr('');lobbyRender();homeIfIdle();
+}
+async function hostRoom(){
+  setErr('');
+  try{await loadPeer();}catch(e){setErr(e.message);return;}await Juegos.prepararRed();
+  if(net)return;
+  stopLocal();
+  net={role:'host',guests:[],watchers:[],bots:[{diff:'normal'}],goal:0,secs:cfg.secs,ready:false,code:'',peer:null};
+  openRoom(0);lobbyRender();headerRender();hideHome();
+}
+function openRoom(tries){
+  const code=Array.from({length:4},()=>ALPHA[Math.floor(Math.random()*ALPHA.length)]).join('');
+  const peer=new Peer(PREFIX+code.toLowerCase(),Juegos.opcionesPeer());
+  net.peer=peer;net.code=code;
+  const mine=()=>net&&net.peer===peer;
+  peer.on('open',()=>{
+    if(!mine())return;
+    net.ready=true;
+    // voz: el anfitrión lleva la lista y la reparte a todos
+    Voz.conectar({peer,anfitrion:true,nombre:myName(),difundir:m=>{if(mine())net.guests.forEach(g=>{if(g.conn.open)g.conn.send(m);});}});
+    lobbyChanged();if(!V)render();
+    clearInterval(net.hb);
+    net.hb=setInterval(()=>{if(!mine())return;net.guests.concat(net.watchers||[]).forEach(g=>{if(Date.now()-g.seen>SILENT){try{g.conn.close();}catch(e){}dropGuest(g.conn);}else if(g.conn.open)g.conn.send({type:'ping'});});},BEAT);
+  });
+  peer.on('connection',conn=>onGuestConn(peer,conn));
+  peer.on('disconnected',()=>{if(mine()&&!peer.destroyed)setTimeout(()=>{if(mine()&&peer.disconnected&&!peer.destroyed)try{peer.reconnect();}catch(e){}},2000);});
+  peer.on('error',err=>{
+    if(!mine())return;
+    if(err.type==='unavailable-id'&&tries<5){try{peer.destroy();}catch(e){}openRoom(tries+1);return;}
+    if(!net.ready){teardown();lobbyRender();setErr(netError(err));homeIfIdle();}
+  });
+}
+function uniqueName(raw){
+  let base=String(raw||'').trim().slice(0,16)||'Invitado',name=base,k=2;
+  const used=()=>[myName(),...net.guests.map(g=>g.name),...(net.watchers||[]).map(w=>w.name)].includes(name);
+  while(used())name=`${base} ${k++}`;
+  return name;
+}
+const playing=()=>!!(S&&S.online&&S.phase!=='over');
+function onGuestConn(peer,conn){
+  conn.on('open',()=>{
+    if(!net||net.peer!==peer){conn.close();return;}
+    const m=conn.metadata||{};
+    const reject=why=>{try{conn.send({type:'reject',why});}catch(e){}setTimeout(()=>conn.close(),600);};
+    if(m.proto!==PROTO)return reject('Tu versión del juego es distinta a la del anfitrión. Recarga la página.');
+    let tok=typeof m.token==='string'?m.token.slice(0,40):'';
+    if(tok&&net.banned&&net.banned.has(tok))return reject('El anfitrión te sacó de esta sala.');
+    // la misma persona que regresa: se cierra la conexión vieja que quedó colgada
+    const old=tok&&net.guests.find(g=>g.token===tok);
+    if(old){if(Date.now()-old.seen>4000){net.guests.splice(net.guests.indexOf(old),1);try{old.conn.close();}catch(e){}}else tok='';}
+    if(playing()){
+      const q=tok?S.players.findIndex(p=>p.token===tok):-1;
+      if(q>=0)return reattach(q,conn,tok);
+      // la partida ya empezó: entra a mirarla y juega en la siguiente
+      if((net.watchers=net.watchers||[]).length>=MAXMIRA)return reject('La partida ya empezó y ya hay muchos mirando. Únete cuando termine.');
+      net.watchers.push({conn,name:uniqueName(m.name),seen:Date.now(),token:tok,uid:Juegos.validUid(m.uid),av:cleanAv(m.av)});
+      lobbyChanged();
+      try{conn.send({type:'state',v:watchView()});}catch(e){}
+      return;
+    }
+    if(1+net.guests.length+net.bots.length>=6)return reject('La mesa está llena.');
+    net.guests.push({conn,name:uniqueName(m.name),seen:Date.now(),token:tok,uid:Juegos.validUid(m.uid),av:cleanAv(m.av)});
+    lobbyChanged();
+  });
+  conn.on('data',msg=>{
+    if(!net||net.peer!==peer)return;
+    const g=net.guests.find(g=>g.conn===conn);if(g)g.seen=Date.now();
+    const w=!g&&net.watchers&&net.watchers.find(w=>w.conn===conn);if(w){w.seen=Date.now();return;}   // quien mira no juega
+    if(msg&&msg.type==='voz'){Voz.deInvitado(conn.peer,msg);return;}
+    if(msg&&msg.type==='revancha'){if(g&&!g.rematch&&S&&S.phase==='over'){g.rematch=true;lobbyChanged();}return;}
+    if(!msg||typeof msg!=='object'||!S||!S.online)return;
+    const q=S.players.findIndex(p=>p.kind==='remote'&&p.pid===conn.peer);
+    if(q<0)return;
+    if(msg.type==='act')onGuestAct(q,msg);
+    else if(msg.type==='react')react(q,msg.i);
+  });
+  conn.on('close',()=>dropGuest(conn));
+  conn.on('error',()=>dropGuest(conn));
+}
+// el invitado manda asientos tal como los ve; aquí se regresan a los de la partida
+function onGuestAct(seat,msg){
+  if(S.phase!=='play'||S.turn!==seat||msg.tick!==S.tick)return;
+  const m=msg.move||{},n=S.players.length,I=x=>Number.isInteger(x)?x:null;
+  if(Array.isArray(m.descarta)){act(()=>TU.play(S,seat,{descarta:m.descarta.filter(Number.isInteger).slice(0,TU.MANO)}));return;}
+  const mv={card:I(m.card)};
+  if(I(m.p)!=null&&m.p>0&&m.p<n)mv.p=(m.p+seat)%n;
+  if(I(m.t)!=null)mv.t=m.t;
+  if(I(m.m)!=null)mv.m=m.m;
+  act(()=>TU.play(S,seat,mv));
+}
+function reattach(q,conn,tok){
+  const pl=S.players[q];
+  pl.kind='remote';pl.pid=conn.peer;pl.away=false;pl.awayUntil=0;pl.off=false;
+  net.guests.push({conn,name:pl.name,seen:Date.now(),token:tok});
+  S.log.unshift(`${pl.name} regresó a la partida.`);
+  lobbyChanged();sync();schedule();
+}
+function dropGuest(conn){
+  if(!net||net.role!=='host')return;
+  const wk=net.watchers?net.watchers.findIndex(w=>w.conn===conn):-1;
+  if(wk>=0){net.watchers.splice(wk,1);lobbyChanged();return;}
+  const k=net.guests.findIndex(g=>g.conn===conn);
+  if(k<0)return;
+  net.guests.splice(k,1);Voz.quitar(conn.peer);
+  if(S&&S.online){
+    const q=S.players.findIndex(p=>p.kind==='remote'&&p.pid===conn.peer);
+    if(q>=0){
+      const pl=S.players[q];
+      if(S.phase==='over'){pl.kind='bot';pl.off=true;}
+      else{pl.away=true;pl.awayUntil=Date.now()+AWAY;S.log.unshift(`${pl.name} perdió la conexión. Esperamos ${AWAY/1000} s a que regrese.`);}
+      sync();schedule();
+    }
+  }
+  lobbyChanged();
+}
+function kick(pid){
+  if(!net||net.role!=='host')return;
+  const wk=net.watchers?net.watchers.findIndex(w=>w.conn.peer===pid):-1;
+  if(wk>=0){
+    const w=net.watchers.splice(wk,1)[0];net.kickAsk=null;
+    (net.banned=net.banned||new Set());if(w.token)net.banned.add(w.token);
+    try{if(w.conn.open)w.conn.send({type:'kicked'});}catch(e){}
+    setTimeout(()=>{try{w.conn.close();}catch(e){}},600);
+    lobbyChanged();return;
+  }
+  const k=net.guests.findIndex(g=>g.conn.peer===pid);
+  net.kickAsk=null;
+  if(k<0){lobbyChanged();return;}
+  const g=net.guests[k];
+  net.guests.splice(k,1);Voz.quitar(pid);
+  (net.banned=net.banned||new Set());if(g.token)net.banned.add(g.token);
+  try{if(g.conn.open)g.conn.send({type:'kicked'});}catch(e){}
+  setTimeout(()=>{try{g.conn.close();}catch(e){}},600);
+  if(S&&S.online){
+    const q=S.players.findIndex(p=>p.kind==='remote'&&p.pid===pid);
+    if(q>=0){
+      const pl=S.players[q];
+      pl.kind='bot';pl.off=true;pl.away=false;pl.awayUntil=0;pl.token=null;
+      if(S.phase!=='over')S.log.unshift(`${pl.name} salió de la sala. Juega la computadora en su lugar.`);
+      sync();schedule();
+    }
+  }
+  lobbyChanged();
+}
+function lobbySeats(){return [{name:myName(),kind:'me',av:myAv()},...net.guests.map(g=>({name:g.name,kind:'remote',av:g.av||null})),...net.bots.map(b=>({name:'',kind:'bot',diff:b.diff}))];}
+function lobbyChanged(){
+  headerRender();
+  if(isOpen('dOnline'))lobbyRender();
+  if(!net||net.role!=='host')return;
+  if(!V)render();
+  const players=lobbySeats();
+  const mirando=(net.watchers||[]).map(w=>w.name);
+  net.guests.forEach((g,i)=>{if(g.conn.open)g.conn.send({type:'lobby',code:net.code,goal:net.goal,secs:net.secs,players,you:i+1,playing:playing(),mirando});});
+  (net.watchers||[]).forEach(w=>{if(w.conn.open)w.conn.send({type:'lobby',code:net.code,goal:net.goal,secs:net.secs,players,you:-1,playing:playing(),mirando,mira:true});});
+  Voz.repartir();
+  const quien=net.guests.filter(g=>g.rematch).map(g=>g.name);
+  net.guests.forEach(g=>{if(g.conn.open)g.conn.send({type:'revancha',quien});});
+  showRematch();
+}
+function deal(){
+  if(!net||net.role!=='host'||!net.ready)return;
+  net.shareNote='';
+  promoteWatchers();
+  const total=1+net.guests.length+net.bots.length;
+  if(total<2||total>6)return;
+  const used=new Set([myName(),...net.guests.map(g=>g.name)]),free=NAMES.filter(x=>!used.has(x));
+  const me=myUid(),seats=[{name:myName(),kind:'me',uid:me,av:myAv()},...net.guests.map(g=>({name:g.name,kind:'remote',pid:g.conn.peer,uid:g.uid&&g.uid!==me?g.uid:null,av:g.av||null})),
+    ...net.bots.map((b,i)=>({name:free[i]||`Computadora ${i+1}`,kind:'bot',diff:b.diff}))];
+  ['dOnline','dEnd'].forEach(d=>{if(isOpen(d))$(d).close();});
+  newGame(seats,{online:true,secs:net.secs,goal:net.goal});
+  const toks=[null,...net.guests.map(g=>g.token||null)];
+  S.players.forEach((p,i)=>{p.token=toks[i]||null;});
+  net.guests.forEach(g=>{g.rematch=false;});
+  lobbyChanged();
+}
+async function joinRoom(code,re){
+  setErr('');
+  try{await loadPeer();}catch(e){if(re)return retryLater(e.message);setErr(e.message);return;}await Juegos.prepararRed();
+  if(net)return;
+  const peer=new Peer(Juegos.opcionesPeer());
+  net={role:'guest',peer,code,state:'connecting',lobby:null,conn:null,clockKey:''};
+  if(!re)lobbyRender();headerRender();
+  const mine=()=>net&&net.peer===peer;
+  // final: el anfitrión no la acepta (no se vuelve a intentar)
+  const fail=(msg,final)=>{
+    if(!mine())return;teardown();
+    if(re&&rejoin){if(final)giveUp(msg);else retryLater(msg);return;}
+    lobbyRender();setErr(msg);homeIfIdle();
+  };
+  const to=setTimeout(()=>{if(mine()&&net.state!=='connected')fail('No se pudo conectar con la sala. Revisa el código y tu internet.');},15000);
+  peer.on('open',()=>{
+    if(!mine())return;
+    const conn=peer.connect(PREFIX+code.toLowerCase(),{reliable:true,serialization:'json',metadata:{proto:PROTO,name:cfg.name||'Invitado',token:TOKEN,uid:myUid(),av:myAv()}});
+    net.conn=conn;
+    conn.on('open',()=>{
+      if(!mine())return;
+      clearTimeout(to);net.state='connected';net.seen=Date.now();
+      if(rejoin){clearTimeout(rejoin.t);rejoin=null;if(isOpen('dLost'))$('dLost').close();}else stopLocal();
+      lobbyRender();hideHome();
+      Voz.conectar({peer,nombre:cfg.name||'Invitado',enviar:m=>{if(conn.open)conn.send(m);}});
+      net.hb=setInterval(()=>{if(mine()&&Date.now()-net.seen>SILENT)dropped();},BEAT);
+    });
+    conn.on('data',msg=>{if(!mine())return;net.seen=Date.now();onHostMsg(msg,fail);});
+    conn.on('close',()=>{if(mine())(net.state==='connected'?dropped():fail('No se pudo conectar con la sala.'));});
+  });
+  peer.on('error',err=>{if(!mine()||net.state==='connected')return;clearTimeout(to);fail(netError(err));});
+}
+// el invitado perdió la conexión: la mesa se queda a la vista y se reintenta solo
+function dropped(){
+  if(!net||net.role!=='guest')return;
+  const code=net.code;teardown();stopClock();hideAnnounce();
+  ['dOnline'].forEach(d=>{if(isOpen(d))$(d).close();});
+  rejoin={code,tries:0,t:null};
+  if(!isOpen('dLost'))$('dLost').showModal();
+  tryRejoin();
+}
+function tryRejoin(){
+  if(!rejoin||net)return;
+  clearTimeout(rejoin.t);rejoin.tries++;
+  $('lostP').textContent=`Intentando regresar a la sala ${rejoin.code}… (intento ${rejoin.tries})`;
+  joinRoom(rejoin.code,true);
+}
+function retryLater(msg){
+  if(!rejoin)return;
+  $('lostP').textContent=`${msg} Se vuelve a intentar en unos segundos…`;
+  clearTimeout(rejoin.t);rejoin.t=setTimeout(tryRejoin,4000);
+}
+function giveUp(msg){
+  if(rejoin)clearTimeout(rejoin.t);
+  rejoin=null;if(isOpen('dLost'))$('dLost').close();
+  V=null;render();
+  $('msgT').textContent='No se pudo regresar';$('msgP').textContent=msg;$('dMsg').showModal();
+}
+$('bLostTry').onclick=()=>{if(rejoin&&!net)tryRejoin();};
+$('bLostExit').onclick=()=>{if(rejoin)clearTimeout(rejoin.t);rejoin=null;if(net)teardown();$('dLost').close();stopLocal();showHome();};
+$('dLost').addEventListener('cancel',e=>e.preventDefault());
+function cleanLobby(m){
+  const A=Array.isArray(m.players)?m.players.slice(0,6):[];
+  return {mira:!!m.mira,mirando:Array.isArray(m.mirando)?m.mirando.slice(0,MAXMIRA).map(x=>String(x??'').slice(0,24)):[],secs:Number.isInteger(m.secs)&&m.secs>=0&&m.secs<=120?m.secs:0,code:String(m.code||'').slice(0,4),goal:Number.isInteger(m.goal)&&m.goal>=0&&m.goal<=4?m.goal:0,you:Number.isInteger(m.you)?m.you:-1,playing:!!m.playing,
+    players:A.map(p=>(p=p||{},{name:String(p.name??'').slice(0,24),kind:p.kind==='bot'?'bot':p.kind==='me'?'me':'remote',diff:DIFFS.some(d=>d[0]===p.diff)?p.diff:'normal',av:cleanAv(p.av)}))};
+}
+// un invitado nunca confía en la forma de lo que llega
+function cleanView(v){
+  v=v&&typeof v==='object'?v:{};
+  const I=(x,lo,hi,d)=>Number.isInteger(x)&&x>=lo&&x<=hi?x:d;
+  const A=(a,max)=>Array.isArray(a)?a.slice(0,max):[];
+  const T=(s,max)=>String(s??'').slice(0,max);
+  const NC=CARTAS.length-1,id=x=>I(x,-1,NC,-1),cid=x=>I(x,0,NC,0),tp=x=>I(x,0,4,0);
+  const players=A(v.players,6).map(p=>{p=p||{};const ts=new Set();
+    return {name:T(p.name,24),color:col(p.color),kind:p.kind==='bot'?'bot':'human',me:!!p.me,off:!!p.off,away:!!p.away,av:cleanAv(p.av),
+      hand:A(p.hand,TU.MANO+1).map(id),robot:A(p.robot,5).map(z=>(z=z||{},{t:tp(z.t),id:cid(z.id),ox:A(z.ox,1).map(cid),ac:A(z.ac,2).map(cid)})).filter(z=>!ts.has(z.t)&&ts.add(z.t))};});
+  if(players.length<2)return null;
+  const n=players.length,seat=x=>I(x,0,n-1,null);
+  const l=v.last&&typeof v.last==='object'?v.last:null;
+  const L=l?{p:I(l.p,0,n-1,0),card:l.card==null?null:cid(l.card),tp:seat(l.tp),t:l.t==null?null:tp(l.t),m:l.m==null?null:tp(l.m),
+    efecto:['quita','cae','oxida','limpia','blinda','protege'].includes(l.efecto)?l.efecto:'',descarta:I(l.descarta,0,TU.MANO,0),recicla:l.recicla==null?null:cid(l.recicla),gana:seat(l.gana)}:null;
+  return {online:true,mira:!!v.mira,gid:T(v.gid,12),tick:I(v.tick,0,1e9,0),secs:I(v.secs,0,120,0),
+    phase:['play','done','over'].includes(v.phase)?v.phase:'play',turn:I(v.turn,0,n-1,0),players,deck:I(v.deck,0,NC+1,0),pila:I(v.pila,0,NC+1,0),
+    tope:v.tope==null?null:cid(v.tope),log:A(v.log,8).map(s=>T(s,220)),last:L,winner:v.winner==null?null:I(v.winner,0,n-1,0),
+    pause:v.pause&&typeof v.pause==='object'?{p:I(v.pause.p,0,n-1,0),left:I(v.pause.left,0,AWAY,0)}:null};
+}
+function onHostMsg(msg,fail){
+  if(!msg||typeof msg!=='object')return;
+  if(msg.type==='ping'){if(net.conn&&net.conn.open)net.conn.send({type:'pong'});return;}
+  if(msg.type==='reject'){fail(String(msg.why||'El anfitrión no aceptó la conexión.').slice(0,200),true);return;}
+  if(msg.type==='bye'){lost('El anfitrión cerró la sala.');return;}
+  if(msg.type==='kicked'){lost('El anfitrión te sacó de la sala.','Te sacaron de la sala');return;}
+  if(msg.type==='react'){if(Number.isInteger(msg.p)&&Number.isInteger(msg.i))showBubble(msg.p,msg.i);return;}
+  if(msg.type==='voz-lista'){Voz.lista(msg);return;}
+  if(msg.type==='revancha'){net.rematch=Array.isArray(msg.quien)?msg.quien.filter(x=>typeof x==='string').slice(0,6).map(x=>x.slice(0,24)):[];showRematch();return;}
+  if(msg.type==='lobby'){net.lobby=cleanLobby(msg);if(!V)render();if(isOpen('dOnline'))lobbyRender();return;}
+  if(msg.type==='partida'){
+    const d=msg.datos,q=msg.asiento;
+    if(d&&typeof d==='object'&&typeof d.clave==='string'&&Array.isArray(d.jugadores)&&d.repeticion&&Number.isInteger(q)&&q>0&&q<d.jugadores.length){
+      Juegos.guardar(d,q);guestRep={rec:d.repeticion,asiento:q,clave:d.clave};
+      if(isOpen('dEnd'))$('bReplay').hidden=false;
+    }
+    return;
+  }
+  if(msg.type!=='state')return;
+  const nv=cleanView(msg.v);
+  if(!nv)return;
+  const fresh=!V||V.gid!==nv.gid;
+  V=nv;
+  if(fresh&&nv.gid!==lastGid)seenKeys=new Set();
+  lastGid=nv.gid;
+  if(fresh){['dOnline','dEnd','dNew'].forEach(d=>{if(isOpen(d))$(d).close();});}
+  render();afterView();
+  if(myMove()&&V.secs){const key=V.gid+':'+V.tick+':'+V.phase;if(net.clockKey!==key){net.clockKey=key;armClock();}}
+  else{net.clockKey='';stopClock();}
+}
+function seatRow(color,name,extra,av){return `<div class="seat">${face(color,1,{name,av})}<b>${esc(name)}</b>${extra||''}</div>`;}
+function lobbyRender(){
+  const body=$('onBody'),row=$('onRow');
+  if(!net){
+    body.innerHTML=`<div class="opts">
+      <div><b>Tu nombre</b><input class="txt" id="inName" maxlength="16" autocomplete="nickname" placeholder="Cómo te verán los demás" value="${esc(cfg.name||'')}"></div>
+      <div><b>Crear una sala</b><small>Recibes un código de 4 letras para compartir con tus amigos.</small><div class="row" style="justify-content:flex-start;margin-top:6px"><button class="btn pri" data-on="host">Crear sala</button></div></div>
+      <div><b>Unirme a una sala</b><div style="display:flex;gap:8px;margin-top:6px"><input class="txt codein" id="inCode" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD" aria-label="Código de la sala"><button class="btn pri" data-on="join">Unirme</button></div></div>
+    </div>`;
+    row.innerHTML=`<button class="btn" data-on="close">Cerrar</button>`;
+    return;
+  }
+  if(net.role==='host'){
+    const total=1+net.guests.length+net.bots.length;
+    let rows=seatRow(ME,myName(),'<small>Anfitrión (tú)</small>',myAv());
+    net.guests.forEach((g,i)=>{const pid=esc(g.conn.peer),ask=net.kickAsk===g.conn.peer;
+      rows+=seatRow(COLORS[i],g.name,ask
+        ?`<div class="ctl"><small>¿Expulsar a ${esc(g.name)}?${playing()?' La computadora jugará en su lugar.':''}</small><span class="row" style="margin:0;gap:6px"><button class="btn" data-on="kno">No</button><button class="btn danger" data-on="kyes" data-p="${pid}">Sí, expulsar</button></span></div>`
+        :`<small>Conectado</small><button class="btn" data-on="kask" data-p="${pid}" aria-label="Expulsar a ${esc(g.name)}">Expulsar</button>`,g.av);});
+    const mira=(net.watchers||[]).map(w=>{const pid=esc(w.conn.peer),ask=net.kickAsk===w.conn.peer;
+      return `<div class="seat"><span aria-hidden="true">👀</span><b>${esc(w.name)}</b>${ask?`<div class="ctl"><small>¿Expulsar a ${esc(w.name)}?</small><span class="row" style="margin:0;gap:6px"><button class="btn" data-on="kno">No</button><button class="btn danger" data-on="kyes" data-p="${pid}">Sí, expulsar</button></span></div>`
+        :`<small>Mirando</small><button class="btn" data-on="kask" data-p="${pid}" aria-label="Expulsar a ${esc(w.name)}">Expulsar</button>`}</div>`;}).join('');
+    net.bots.forEach((b,i)=>rows+=seatRow(COLORS[net.guests.length+i],`Computadora ${i+1}`,
+      `<div class="ctl"><div class="seg" role="group" aria-label="Cómo juega la computadora ${i+1}">${DIFFS.map(([k,l])=>`<button aria-pressed="${b.diff===k}" data-on="bd" data-k="${i}" data-d="${k}">${l}</button>`).join('')}</div><button class="btn" data-on="br" data-k="${i}" aria-label="Quitar la computadora ${i+1}">Quitar</button></div>`));
+    body.innerHTML=`<p style="margin:0;text-align:center">Código de la sala</p><div class="code">${net.ready?esc(net.code):'····'}</div>
+      <small class="hint">${net.ready?'Comparte el enlace o diles el código: lo escriben en «En línea» → «Unirme».':'Abriendo la sala…'}</small>
+      ${net.ready?`<div class="row" style="justify-content:center;margin:6px 0 0"><button class="btn pri" data-on="share">🔗 Compartir enlace</button><button class="btn" data-on="friends">👥 Invitar amigos</button></div>${net.shareNote?`<small class="hint" style="word-break:break-all">${esc(net.shareNote)}</small>`:''}`:''}
+      <div class="opts"><div><b>Mesa: ${total} de 6</b><div class="lobby">${rows}</div>
+        <button class="btn" data-on="ba" ${total>=6?'disabled':''}>Agregar computadora</button>${total<2?'<small>Se necesitan al menos 2 jugadores.</small>':''}</div>
+      ${mira?`<div><b>Mirando la partida</b><div class="lobby">${mira}</div><small>Entran a la mesa cuando termine la partida, si hay lugar.</small></div>`:''}
+      <div><b>Tiempo para cada jugada</b><div class="seg">${SECS.map(([k,l])=>`<button aria-pressed="${net.secs===k}" data-on="secs" data-s="${k}">${l}</button>`).join('')}</div><small>Si se acaba, la computadora juega ese turno por quien lo tiene.</small></div></div>`;
+    row.innerHTML=`<button class="btn" data-on="leave">Cerrar sala</button><button class="btn" data-on="close">Volver</button><button class="btn pri" data-on="deal" ${total<2||!net.ready?'disabled':''}>${playing()?'Repartir de nuevo':'Repartir'}</button>`;
+    return;
+  }
+  if(net.state!=='connected'||!net.lobby)body.innerHTML=`<p>Conectando con la sala <b>${esc(net.code)}</b>…</p>`;
+  else{
+    const L=net.lobby;
+    const rows=L.players.map((p,i)=>seatRow(i===0?ME:COLORS[i-1],p.kind==='bot'?'Computadora':p.name+(i===L.you?' (tú)':''),`<small>${p.kind==='me'?'Anfitrión':p.kind==='bot'?diffName(p.diff):'Conectado'}</small>`,i===L.you?myAv():p.av)).join('')
+      +L.mirando.map(n=>`<div class="seat"><span aria-hidden="true">👀</span><b>${esc(n)}${L.mira&&n===cfg.name?' (tú)':''}</b><small>Mirando</small></div>`).join('');
+    body.innerHTML=`<p style="margin:0;text-align:center">Sala</p><div class="code">${esc(L.code)}</div>
+      <div class="opts"><div><b>Mesa: ${L.players.length} de 6</b><div class="lobby">${rows}</div></div>
+      <div><b>Tiempo para cada jugada:</b> ${L.secs?L.secs+' s':'sin límite'}</div></div>
+      <small class="hint">${L.mira?'👀 Estás mirando la partida. Entras a la mesa cuando termine.':L.playing?'Partida en curso.':'Esperando a que el anfitrión reparta…'}</small>`;
+  }
+  row.innerHTML=`<button class="btn" data-on="leave">Salir de la sala</button><button class="btn pri" data-on="close">Volver</button>`;
+}
+function openOnline(){setErr('');lobbyRender();$('dOnline').showModal();}
+$('dOnline').addEventListener('click',e=>{
+  const b=e.target.closest('[data-on]');if(!b||b.disabled)return;
+  const k=+b.dataset.k;
+  switch(b.dataset.on){
+    case 'close':$('dOnline').close();break;
+    case 'host':saveName();hostRoom();break;
+    case 'share':shareRoom();break;
+    case 'friends':Juegos.abrir('amigos');break;
+    case 'join':{saveName();const code=($('inCode').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){setErr('Escribe el código de 4 letras.');return;}joinRoom(code);break;}
+    case 'leave':leaveRoom();break;
+    case 'ba':if(1+net.guests.length+net.bots.length<6){net.bots.push({diff:'normal'});lobbyChanged();}break;
+    case 'br':net.bots.splice(k,1);lobbyChanged();break;
+    case 'kask':net.kickAsk=b.dataset.p;lobbyRender();break;
+    case 'kno':net.kickAsk=null;lobbyRender();break;
+    case 'kyes':kick(b.dataset.p);break;
+    case 'bd':if(net.bots[k]){net.bots[k].diff=b.dataset.d;lobbyChanged();}break;
+    case 'secs':net.secs=+b.dataset.s;lobbyChanged();break;
+    case 'deal':deal();break;
+  }
+});
+$('dOnline').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='inCode'){e.preventDefault();$('dOnline').querySelector('[data-on=join]').click();}});
+$('bMsgOk').onclick=()=>$('dMsg').close();
+$('dMsg').addEventListener('close',homeIfIdle);
+
+/* --- menú --- */
+function showHome(){
+  if(RP){Juegos.visor.cerrar();return;}   // salir de la repetición vuelve aquí
+  $('reacts').hidden=true;hideAnnounce();
+  if(TUT&&Juegos.guia.abierta)Juegos.guia.cerrar();homeTut();
+  if(S&&!S.online&&S.phase!=='over'&&!paused){paused=true;stopClock();}
+  const cont=!!net||(!!V&&V.phase!=='over');
+  $('hContinue').hidden=!cont;$('hContinue').textContent=net?'Volver a la sala':'Continuar partida';
+  $('hSolo').classList.toggle('pri',!cont);
+  $('home').hidden=false;document.body.classList.add('athome');
+}
+function hideHome(){
+  if($('home').hidden)return;
+  $('home').hidden=true;document.body.classList.remove('athome');
+  if(TUT)setTimeout(tutCheck,0);
+  if(paused){paused=false;if(pendingFn)release();else if(S)schedule();}
+}
+function segs(){
+  $('segBots').innerHTML=[1,2,3,4,5].map(n=>`<button aria-pressed="${pick.bots===n}" data-b="${n}">${n}</button>`).join('');
+  $('segDiff').innerHTML=DIFFS.map(([k,l])=>`<button aria-pressed="${pick.diff===k}" data-d="${k}">${l}</button>`).join('');
+}
+function cfgSegs(){
+  const seg=(id,opts,cur,attr)=>$(id).innerHTML=opts.map(([k,l])=>`<button aria-pressed="${cur===k}" data-${attr}="${k}">${l}</button>`).join('');
+  seg('segSecs',SECS,cfg.secs,'s');
+  seg('segReact',[[true,'Activadas'],[false,'Desactivadas']],cfg.react,'v');
+  seg('segVibe',[[true,'Sí'],[false,'No']],cfg.vibe,'v');
+}
+$('segBots').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){pick.bots=+b.dataset.b;segs();}});
+$('segDiff').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){pick.diff=b.dataset.d;segs();}});
+$('segSecs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){cfg.secs=+b.dataset.s;saveCfg();cfgSegs();}});
+$('segReact').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){cfg.react=b.dataset.v==='true';saveCfg();cfgSegs();if(!cfg.react){bubbles={};$('reacts').hidden=true;}render();}});
+$('segVibe').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){cfg.vibe=b.dataset.v==='true';saveCfg();cfgSegs();buzz(40);}});
+$('bMenu').onclick=showHome;
+$('bOnline').onclick=openOnline;
+$('hContinue').onclick=hideHome;
+$('hSolo').onclick=()=>{
+  if(net&&!confirm(net.role==='host'?'Se cerrará la sala para todos. ¿Jugar contra la computadora?':'Saldrás de la sala. ¿Jugar contra la computadora?'))return;
+  if(net)leaveRoom();
+  segs();$('dNew').showModal();
+};
+$('hOnline').onclick=openOnline;
+$('hCfg').onclick=$('bCfg').onclick=()=>{if(S&&!S.online)stopClock();cfgSegs();$('dCfg').showModal();};
+$('hRules').onclick=$('bRules').onclick=()=>{if(S&&!S.online)stopClock();$('dRules').showModal();};
+$('bCfgOk').onclick=()=>$('dCfg').close();
+$('bRulesOk').onclick=()=>$('dRules').close();
+$('bCancel').onclick=()=>$('dNew').close();
+// versión en la esquina del inicio; si el celular ya bajó una más nueva, avisa que hay que recargar
+function pintarVersion(nueva){$('hVer').innerHTML=`Versión ${APP_VERSION}`+(nueva?' · <b>hay una nueva: cierra y vuelve a abrir</b>':'');}
+pintarVersion(false);
+// el service worker nuevo toma el control en cuanto se descarga, pero esta página sigue con el código viejo
+if('serviceWorker' in navigator&&navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>pintarVersion(true));
+$('hTut').onclick=()=>{if(V&&!V.online&&V.phase!=='over'&&!(S&&S.tut)&&!confirm('Se terminará la partida en curso. ¿Empezar el tutorial?'))return;startTutorial();};
+homeTut();
+$('bStart').onclick=()=>{$('dNew').close();offlineGame(pick.bots,pick.diff);};
+$('bSeeTable').onclick=()=>{$('dEnd').close();render();};
+$('bEndMenu').onclick=()=>{$('dEnd').close();showHome();};
+$('bReplay').onclick=()=>{
+  // el invitado sale de la sala para verla; también queda en «Partidas»
+  if(net&&net.role==='guest'){if(guestRep){$('dEnd').close();const r=guestRep;leaveRoom();watchReplay(r.rec,{asiento:r.asiento});}return;}
+  if(S&&S.rec){$('dEnd').close();watchReplay(S.rec,{asiento:0});}
+};
+$('hGames').onclick=()=>Juegos.abrir('partidas');
+$('hRank').onclick=()=>Juegos.abrir('ranking');
+$('hAcct').onclick=()=>Juegos.abrir('cuenta');
+$('hFriends').onclick=()=>Juegos.abrir('amigos');
+$('hInbox').onclick=()=>Juegos.abrir('buzon');
+// revancha: el invitado la pide, el anfitrión ve quién y reparte otra vez con la misma mesa
+function rematchText(n){return n.length?`✋ ${n.length===1?n[0]+' quiere':n.slice(0,-1).join(', ')+' y '+n[n.length-1]+' quieren'} revancha.`:'';}
+function showRematch(){
+  const el=$('endRematch');if(!el)return;
+  if(!net){el.textContent='';return;}
+  if(net.role==='host'){const n=net.guests.filter(g=>g.rematch).map(g=>g.name);el.textContent=n.length?rematchText(n)+' Toca «Revancha» para repartir.':'';}
+  else el.textContent=rematchText(net.rematch||[]);
+}
+function askRematch(){
+  if(!net||net.role!=='guest'||!V||!net.conn||!net.conn.open)return;
+  net.asked=V.gid;try{net.conn.send({type:'revancha'});}catch(e){}
+  $('bAgain').textContent='Esperando al anfitrión…';$('bAgain').disabled=true;
+}
+// sala por enlace: quien lo abre entra directo a la sala (cuenta.js lee ?sala=)
+function roomLink(){return location.origin+location.pathname+'?sala='+net.code;}
+async function shareRoom(){
+  if(!net||!net.code)return;
+  const url=roomLink(),text=`Únete a mi sala de Tuercas: código ${net.code}`;
+  if(navigator.share){try{await navigator.share({title:'Tuercas',text,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(url);net.shareNote='Enlace copiado: pégalo en un mensaje a tus amigos.';}
+  catch(e){net.shareNote='Copia este enlace: '+url;}
+  lobbyRender();
+}
+// sala abierta o a la que ya entré, para que mis amigos la vean y puedan unirse
+function roomCode(){return net&&net.code&&(net.role==='host'?net.ready:net.state==='connected')?net.code:null;}
+// unirse a la sala de un amigo (desde la lista de amigos, una invitación o ?sala=)
+function joinFriend(code){
+  if(net&&net.code===code){openOnline();return;}
+  if(net&&!confirm(net.role==='host'?'Se cerrará tu sala para todos. ¿Unirte a la de tu amigo?':'Saldrás de la sala actual. ¿Unirte a la de tu amigo?'))return;
+  if(Juegos.visor.activo)Juegos.visor.cerrar();
+  if(net)leaveRoom();
+  openOnline();const i=$('inCode');if(i)i.value=code;
+  if(!cfg.name&&!Juegos.cuenta()){setErr('Escribe tu nombre y toca «Unirme».');const n=$('inName');if(n)n.focus();return;}
+  joinRoom(code);
+}
+
+/* --- repeticiones: la partida se vuelve a jugar desde la semilla hasta la jugada elegida --- */
+function watchReplay(rec,info){
+  if(net){$('msgT').textContent='Estás en una sala';$('msgP').textContent='Sal de la sala para ver repeticiones.';$('dMsg').showModal();return;}
+  if(S&&S.phase!=='over'&&!confirm('Se terminará la partida en curso. ¿Ver la repetición?'))return;
+  let stops;
+  try{stops=TU.replaySteps(rec);}catch(e){$('msgT').textContent='No se pudo abrir';$('msgP').textContent='La repetición está dañada o es de otra versión del juego.';$('dMsg').showModal();return;}
+  stopLocal();
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  const n=rec.seats.length,seat=Math.min(Math.max(0,info&&info.asiento||0),n-1);
+  RP={rec,stops,seat};
+  hideHome();
+  Juegos.visor.abrir({pasos:stops.length,ritmo:1500,
+    mostrar(k,fw){
+      const G=TU.replay(rec,stops[k]);
+      V=TU.view(G,seat,true);V.online=G.online;V.secs=0;V.pause=null;
+      V.players.forEach(p=>{p.off=false;p.away=false;});
+      render();
+      if(fw&&k>0)announce();else hideAnnounce();
+      const txt=k===0?'Reparto · '+G.log[0]:G.phase==='over'?`Jugada ${k} · ${G.log[1]} ${G.log[0]}`:`Jugada ${k} · ${G.log[0]}`;
+      return txt;
+    },
+    cerrar(){RP=null;V=null;hideAnnounce();render();showHome();}});
+}
+$('bAgain').onclick=()=>{
+  if(net&&net.role==='guest'){askRematch();return;}
+  $('dEnd').close();
+  if(net&&net.role==='host')deal();
+  else if(!net&&S)offlineGame(S.players.length-1,pick.diff);
+};
+// sin conexión, al cerrar una ventana sigue la partida
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(S&&!S.online){release();if(myMove())armClock();}}));
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-r]');if(r){sendReact(+r.dataset.r);return;}
+  const x=e.target.closest('[data-x]');
+  if(x){
+    switch(x.dataset.x){
+      case 'reacts':$('reacts').hidden=!$('reacts').hidden;if(!$('reacts').hidden)$('reacts').querySelectorAll('[data-r]').forEach(b=>b.textContent=frase(+b.dataset.r,0));x.setAttribute('aria-expanded',String(!$('reacts').hidden));return;
+      case 'result':if(V&&V.phase==='over')showEnd();return;
+      case 'cancel':sel=SEL0();render();return;
+      case 'desc':sel=SEL0();sel.desc=[];render();return;
+      case 'desc1':{const id=sel.card;sel=SEL0();if(id!=null)sendMove({descarta:[id]});return;}
+      case 'nodesc':sel=SEL0();render();return;
+      case 'descgo':{const d=sel.desc;if(d&&d.length)sendMove({descarta:[...d]});return;}
+      case 'go':{const E=etapa();if(E.mv){const m={card:sel.card};if(E.mv.p!=null)m.p=E.mv.p;if(E.mv.t!=null)m.t=E.mv.t;if(E.mv.m!=null)m.m=E.mv.m;sendMove(m);}return;}
+    }
+  }
+  if(!$('reacts').hidden&&!e.target.closest('#reacts'))$('reacts').hidden=true;
+  if(!myMove())return;
+  const hc=e.target.closest('[data-hc]');
+  if(hc){
+    const id=+hc.dataset.hc;
+    if(sel.desc){const k=sel.desc.indexOf(id);if(k>=0)sel.desc.splice(k,1);else if(sel.desc.length<TU.MANO)sel.desc.push(id);}
+    else pickCard(id);
+    render();return;
+  }
+  if(sel.card==null)return;
+  const pz=e.target.closest('[data-pz]'),rob=e.target.closest('[data-rob]');
+  if(pz&&rob){
+    const k=+rob.dataset.rob,t=+pz.dataset.pz,E=etapa(),kind=CARTAS[sel.card].k;
+    if(E.falta==='suya'&&k>0){sel.p=k;sel.t=t;sel.m=null;
+      // en el intercambio, si solo hay una pieza mía posible se elige sola
+      if(kind==='cambio'){const ms=E.ops.filter(o=>o.p===k&&o.t===t);if(ms.length===1)sel.m=ms[0].m;}}
+    else if(E.falta==='mia'&&k===0){if(kind==='cambio')sel.m=t;else sel.t=t;}
+    render();return;
+  }
+  const tg=e.target.closest('[data-tg]');
+  if(tg){sel.p=+tg.dataset.tg;render();return;}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('reacts').hidden)$('reacts').hidden=true;
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-tg],[data-pz]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
+});
+
+// referencia de cartas en las reglas y logo del menú
+{
+  const vistos=new Map();
+  CARTAS.forEach((c,id)=>{const k=c.k+':'+c.t;if(!vistos.has(k))vistos.set(k,{id,n:0});vistos.get(k).n++;});
+  $('refList').innerHTML=[...vistos.values()].map(({id,n})=>`<li>${cardMini(id)}<span><b>${esc(cardName(id))}</b> (×${n}): ${esc(TU.texto(id))}</span></li>`).join('');
+}
+$('homeLogo').innerHTML=ART.logo();
+document.querySelector('header h1 svg').outerHTML=ART.logo();
+Juegos.init({juego:'tuercas',boton:'hAcct',botonAmigos:'hFriends',botonBuzon:'hInbox',sala:roomCode,unirse:joinFriend,verRepeticion:watchReplay,nombre:()=>cfg.name,
+  modo:m=>m==='robot'?'Robot de 4 piezas':m,
+  alCambiar:c=>{if(c&&!cfg.name){cfg.name=c.nombre;saveCfg();}}});
+// cambié mi avatar: se ve en mi asiento y en la sala
+addEventListener('juegos-avatar',()=>{if(S&&S.avs&&S.players[0]&&S.players[0].kind==='me')S.avs[0]=myAv();if(isOpen('dOnline'))lobbyRender();if(net&&net.role==='host')lobbyChanged();});
+buildReacts();headerRender();render();showHome();
+}
+</script>
+<script>
+// Instalable y sin conexión cuando se sirve desde su propio sitio (https o localhost)
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+}
+</script>
+</body>
+</html>
