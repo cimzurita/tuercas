@@ -31,4 +31,4 @@ En tu turno juegas una carta o descartas de 1 a 3, y robas hasta tener 3.
 
 ## Cuentas, ranking y logros
 
-Usa el mismo proyecto de Supabase que los otros juegos. Para que el servidor acepte partidas de Tuercas hay que agregar `'tuercas'` a las restricciones `juego in (...)` de `supabase/esquema.sql` (en Monstruos) y a `JUEGOS` de `cuenta.js`. Mientras tanto las partidas se guardan solo en el celular.
+Usa el mismo proyecto de Supabase que Monstruos del Clóset y Tercia; el esquema vive en `supabase/esquema.sql` del repositorio de Monstruos y acepta los tres juegos. Los logros de Tuercas (en `cuenta.js`) salen de las hazañas que anota `engine.js`: `tumba`, `blinda`, `iman`, `cambio`, `corto`, `tormenta`, y al ganar `limpio`, `blindado`, `universal`, `rapido` y `remata`. Como en los otros juegos, solo cuentan las partidas sin la computadora.
