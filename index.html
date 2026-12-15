@@ -105,8 +105,14 @@ button.tc.big:hover{transform:translateY(-4px)}
 button.pile{background:none;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:12px;padding:4px}
 button.pile:hover,button.pile:focus-visible{background:#ffffff12}
 .pilaver{display:flex;flex-wrap:wrap;gap:8px;max-height:48dvh;overflow:auto;padding:4px 0}
-.pilaver figure{margin:0;display:grid;justify-items:center;gap:3px;width:62px;font-size:11px;line-height:1.2;text-align:center;color:var(--mute)}
-.pilaver figure:first-child{color:var(--ink)}
+.pilaver button{margin:0;display:grid;justify-items:center;gap:3px;width:62px;font:inherit;font-size:11px;line-height:1.2;text-align:center;color:var(--mute);background:none;border:0;border-radius:10px;padding:4px 0;cursor:pointer}
+.pilaver button:first-child{color:var(--ink)}
+.pilaver button:hover,.pilaver button:focus-visible{background:#ffffff12}
+.pilaver button.sel{background:#ffffff1f;color:var(--ink);outline:2px solid var(--acc,#ffc93c)}
+.pilad{display:flex;gap:14px;align-items:center;background:#ffffff0d;border-radius:14px;padding:10px;margin:0 0 10px}
+.pilad .tc.big{width:118px;flex:none}
+.pilad p{margin:4px 0 0;line-height:1.4}
+.pilad small{color:var(--mute)}
 .pilares{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .pilares span{background:#ffffff12;border-radius:99px;padding:3px 9px;font-size:13px}
 .log{font-size:14px;color:var(--mute);margin:0;padding-left:18px;max-height:140px;overflow:auto}
@@ -256,6 +262,7 @@ body.athome{overflow:hidden}
   <h2>Pila de descarte</h2>
   <p class="hint" id="pilaP" style="text-align:left"></p>
   <div class="pilares" id="pilaR"></div>
+  <div class="pilad" id="pilaD" hidden></div>
   <div class="pilaver" id="pilaL"></div>
   <div class="row"><button class="btn pri" id="bPilaOk">Cerrar</button></div>
 </dialog>
@@ -324,7 +331,7 @@ const DIFFS=[['facil','Distraída'],['normal','Normal'],['dificil','Experta']];
 const SECS=[[0,'Sin límite'],[15,'15 s'],[20,'20 s'],[30,'30 s'],[45,'45 s']];
 const STEP=1100,SHOW=1400,ANN=1900;
 // debe coincidir con VERSION de sw.js (tuercas-vN)
-const APP_VERSION='5';
+const APP_VERSION='6';
 const PROTO=1,PREFIX='tuercas-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 const BEAT=2000,SILENT=10000,AWAY=60000;
 // identifica a este celular para volver a su asiento si se cae la conexión
@@ -1154,12 +1161,18 @@ $('bMsgOk').onclick=()=>$('dMsg').close();
 // pila de descarte: la última arriba; si el anfitrión es de una versión anterior solo se sabe el tope
 function pintarPila(){
   const L=(V&&(V.pilaVer||(V.tope!=null?[V.tope]:[])))||[],ids=[...L].reverse();
-  $('pilaP').textContent=!ids.length?'La pila está vacía.':V.pilaVer?`${ids.length} ${ids.length===1?'carta':'cartas'}, la más reciente primero. Cuando se acaba el mazo, la pila se baraja y empieza de nuevo.`:'Solo se ve la carta de arriba: el anfitrión tiene una versión anterior del juego.';
+  $('pilaP').textContent=!ids.length?'La pila está vacía.':V.pilaVer?`${ids.length} ${ids.length===1?'carta':'cartas'}, la más reciente primero; toca una para leerla. Cuando se acaba el mazo, la pila se baraja y empieza de nuevo.`:'Solo se ve la carta de arriba: el anfitrión tiene una versión anterior del juego.';
   const cuenta={};ids.forEach(id=>{const n=cardName(id);cuenta[n]=(cuenta[n]||0)+1;});
   $('pilaR').innerHTML=Object.values(cuenta).every(k=>k<2)?'':Object.entries(cuenta).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([n,k])=>`<span>${esc(n)}${k>1?` ×${k}`:''}</span>`).join('');
-  $('pilaL').innerHTML=ids.map(id=>`<figure>${cardMini(id)}<figcaption>${esc(cardName(id))}</figcaption></figure>`).join('');
+  // la carta elegida se busca de nuevo por si llegaron cartas nuevas a la pila
+  if(pilaSel&&ids[pilaSel.k]!==pilaSel.id){const k=ids.indexOf(pilaSel.id);pilaSel=k>=0?{k,id:pilaSel.id}:null;}
+  $('pilaL').innerHTML=ids.map((id,k)=>`<button type="button" data-pv="${k}" data-id="${id}" class="${pilaSel&&pilaSel.k===k?'sel':''}" aria-pressed="${!!(pilaSel&&pilaSel.k===k)}">${cardMini(id)}<span>${esc(cardName(id))}</span></button>`).join('');
+  const d=$('pilaD');d.hidden=!pilaSel;
+  if(pilaSel){const id=pilaSel.id;d.innerHTML=`${cardBig(id)}<div><small>${esc(TIPO_CARTA[CARTAS[id].k]||'Especial')}${pilaSel.k===0?' · la última que se jugó':''}</small><br><b>${esc(cardName(id))}</b><p>${esc(TU.texto(id))}</p></div>`;}
 }
-$('piles').addEventListener('click',e=>{if(e.target.closest('#bPila')&&V){pintarPila();$('dPila').showModal();}});
+let pilaSel=null;
+$('pilaL').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;const k=+b.dataset.pv,id=+b.dataset.id;pilaSel=pilaSel&&pilaSel.k===k?null:{k,id};pintarPila();});
+$('piles').addEventListener('click',e=>{if(e.target.closest('#bPila')&&V){pilaSel=null;pintarPila();$('dPila').showModal();}});
 $('bPilaOk').onclick=()=>$('dPila').close();
 $('dMsg').addEventListener('close',homeIfIdle);
 
