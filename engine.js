@@ -64,6 +64,8 @@ function newGame(seats, opt = {}) {
 }
 function A(S, i, you, other) { return i === S.you ? you : `${S.players[i].name} ${other}`; }
 function N(S, i) { return i === S.you ? 'tú' : S.players[i].name; }
+// «tu Cabeza» si es tuya, «Cabeza de Perno» si es de otro
+function De(S, i, pieza) { return i === S.you ? 'tu ' + pieza : pieza + ' de ' + S.players[i].name; }
 function DE(S, i) { return i === S.you ? 'tu robot' : 'el robot de ' + S.players[i].name; }
 function addLog(S, t) { S.log.unshift(t); S.log = S.log.slice(0, 40); }
 function feat(S, j, k) { const f = S.players[j].feats; f[k] = (f[k] || 0) + 1; }
@@ -142,11 +144,11 @@ function play(S, i, mv) {
       break;
     case 'oxido': {
       const v = S.players[op.p], z = pieza(S, op.p, op.t);
-      if (z.ac.length) { tira(S, z.ac.pop(), op.card); ef('quita'); say(`El ${nm} le quita el aceite a ${TIPOS[z.t].n} de ${N(S, op.p)}.`, `le quita el aceite a ${TIPOS[z.t].n} de ${N(S, op.p)} con ${nm}.`); }
+      if (z.ac.length) { tira(S, z.ac.pop(), op.card); ef('quita'); say(`El ${nm} le quita el aceite a ${De(S, op.p, TIPOS[z.t].n)}.`, `le quita el aceite a ${De(S, op.p, TIPOS[z.t].n)} con ${nm}.`); }
       else if (z.ox.length) {
         v.robot.splice(v.robot.indexOf(z), 1); tira(S, z.id, ...z.ox, op.card); ef('cae'); feat(S, i, 'tumba'); golpe(S, i, op.p);
-        say(`¡Tumbas ${TIPOS[z.t].n} de ${N(S, op.p)}! Ya tenía óxido.`, `tumba ${TIPOS[z.t].n} de ${N(S, op.p)}: ya tenía óxido.`);
-      } else { z.ox.push(op.card); v.oxidado = true; ef('oxida'); say(`Oxidas ${TIPOS[z.t].n} de ${N(S, op.p)}.`, `oxida ${TIPOS[z.t].n} de ${N(S, op.p)}.`); }
+        say(`¡Tumbas ${De(S, op.p, TIPOS[z.t].n)}! Ya tenía óxido.`, `tumba ${De(S, op.p, TIPOS[z.t].n)}: ya tenía óxido.`);
+      } else { z.ox.push(op.card); v.oxidado = true; ef('oxida'); say(`Oxidas ${De(S, op.p, TIPOS[z.t].n)}.`, `oxida ${De(S, op.p, TIPOS[z.t].n)}.`); }
       break;
     }
     case 'aceite': {
@@ -162,14 +164,14 @@ function play(S, i, mv) {
     case 'iman': {
       const v = S.players[op.p], z = pieza(S, op.p, op.t);
       v.robot.splice(v.robot.indexOf(z), 1); yo.robot.push(z); yo.robot.sort((a, b) => a.t - b.t); tira(S, op.card); feat(S, i, 'iman'); golpe(S, i, op.p);
-      say(`Con el Imán atraes ${TIPOS[z.t].n} de ${N(S, op.p)}.`, `atrae ${TIPOS[z.t].n} de ${N(S, op.p)} con el Imán.`);
+      say(`Con el Imán atraes ${De(S, op.p, TIPOS[z.t].n)}.`, `atrae ${De(S, op.p, TIPOS[z.t].n)} con el Imán.`);
       break;
     }
     case 'cambio': {
       const v = S.players[op.p], z = pieza(S, op.p, op.t), m = pieza(S, i, op.m);
       v.robot.splice(v.robot.indexOf(z), 1, m); yo.robot.splice(yo.robot.indexOf(m), 1, z);
       yo.robot.sort((a, b) => a.t - b.t); v.robot.sort((a, b) => a.t - b.t); tira(S, op.card); feat(S, i, 'cambio');
-      say(`Cambias tu ${TIPOS[m.t].n} por ${TIPOS[z.t].n} de ${N(S, op.p)}.`, `cambia su ${TIPOS[m.t].n} por ${TIPOS[z.t].n} de ${N(S, op.p)}.`);
+      say(`Cambias tu ${TIPOS[m.t].n} por ${De(S, op.p, TIPOS[z.t].n)}.`, `cambia su ${TIPOS[m.t].n} por ${De(S, op.p, TIPOS[z.t].n)}.`);
       break;
     }
     case 'corto': {
