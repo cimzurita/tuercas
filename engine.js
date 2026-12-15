@@ -50,7 +50,7 @@ function barajar(S, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math
 function newGame(seats, opt = {}) {
   const seed = Number.isInteger(opt.seed) ? opt.seed >>> 0 : Math.floor(Math.random() * 4294967296);
   const S = {
-    players: seats.map(s => ({ name: s.name, color: s.color, kind: s.kind, diff: s.diff || 'normal', pid: s.pid || null, hand: [], robot: [], feats: {}, oxidado: false })),
+    players: seats.map(s => ({ name: s.name, color: s.color, kind: s.kind, diff: s.diff || 'normal', pid: s.pid || null, hand: [], robot: [], feats: {}, golpes: {}, oxidado: false })),
     rs: seed | 0, you: opt.online ? -1 : 0, online: !!opt.online, secs: opt.secs || 0,
     gid: Math.random().toString(36).slice(2, 8), tick: 0, log: [], phase: 'play', deck: [], pila: [], last: null, winner: null, turnos: 0
   };
@@ -67,6 +67,8 @@ function N(S, i) { return i === S.you ? 'tú' : S.players[i].name; }
 function DE(S, i) { return i === S.you ? 'tu robot' : 'el robot de ' + S.players[i].name; }
 function addLog(S, t) { S.log.unshift(t); S.log = S.log.slice(0, 40); }
 function feat(S, j, k) { const f = S.players[j].feats; f[k] = (f[k] || 0) + 1; }
+// golpes para los logros con los jefes: a quién tumbó, atrajo con el Imán o pasó óxido con el Cortocircuito cada jugador ({asiento: veces})
+function golpe(S, j, k) { if (j === k) return; const g = S.players[j].golpes || (S.players[j].golpes = {}); g[k] = (g[k] || 0) + 1; }
 const pieza = (S, j, t) => S.players[j].robot.find(z => z.t === t);
 const blindada = z => z.ac.length >= 2;
 const sanas = (S, j) => S.players[j].robot.filter(z => !z.ox.length).length;
@@ -142,7 +144,7 @@ function play(S, i, mv) {
       const v = S.players[op.p], z = pieza(S, op.p, op.t);
       if (z.ac.length) { tira(S, z.ac.pop(), op.card); ef('quita'); say(`El ${nm} le quita el aceite a ${TIPOS[z.t].n} de ${N(S, op.p)}.`, `le quita el aceite a ${TIPOS[z.t].n} de ${N(S, op.p)} con ${nm}.`); }
       else if (z.ox.length) {
-        v.robot.splice(v.robot.indexOf(z), 1); tira(S, z.id, ...z.ox, op.card); ef('cae'); feat(S, i, 'tumba');
+        v.robot.splice(v.robot.indexOf(z), 1); tira(S, z.id, ...z.ox, op.card); ef('cae'); feat(S, i, 'tumba'); golpe(S, i, op.p);
         say(`¡Tumbas ${TIPOS[z.t].n} de ${N(S, op.p)}! Ya tenía óxido.`, `tumba ${TIPOS[z.t].n} de ${N(S, op.p)}: ya tenía óxido.`);
       } else { z.ox.push(op.card); v.oxidado = true; ef('oxida'); say(`Oxidas ${TIPOS[z.t].n} de ${N(S, op.p)}.`, `oxida ${TIPOS[z.t].n} de ${N(S, op.p)}.`); }
       break;
@@ -159,7 +161,7 @@ function play(S, i, mv) {
     }
     case 'iman': {
       const v = S.players[op.p], z = pieza(S, op.p, op.t);
-      v.robot.splice(v.robot.indexOf(z), 1); yo.robot.push(z); yo.robot.sort((a, b) => a.t - b.t); tira(S, op.card); feat(S, i, 'iman');
+      v.robot.splice(v.robot.indexOf(z), 1); yo.robot.push(z); yo.robot.sort((a, b) => a.t - b.t); tira(S, op.card); feat(S, i, 'iman'); golpe(S, i, op.p);
       say(`Con el Imán atraes ${TIPOS[z.t].n} de ${N(S, op.p)}.`, `atrae ${TIPOS[z.t].n} de ${N(S, op.p)} con el Imán.`);
       break;
     }
@@ -173,7 +175,7 @@ function play(S, i, mv) {
     case 'corto': {
       const s = saltos(S, i, op.p), v = S.players[op.p];
       for (const [mt, o, ot] of s) { const a = pieza(S, i, mt); a.ox.splice(a.ox.indexOf(o), 1); pieza(S, op.p, ot).ox.push(o); }
-      v.oxidado = true; tira(S, op.card); feat(S, i, 'corto');
+      v.oxidado = true; tira(S, op.card); feat(S, i, 'corto'); golpe(S, i, op.p);
       say(`¡Cortocircuito! ${s.length} ${s.length === 1 ? 'óxido salta' : 'óxidos saltan'} a ${DE(S, op.p)}.`, `hace cortocircuito: ${s.length} ${s.length === 1 ? 'óxido salta' : 'óxidos saltan'} a ${DE(S, op.p)}.`);
       break;
     }

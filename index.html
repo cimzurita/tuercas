@@ -309,7 +309,7 @@ const DIFFS=[['facil','Distraída'],['normal','Normal'],['dificil','Experta']];
 const SECS=[[0,'Sin límite'],[15,'15 s'],[20,'20 s'],[30,'30 s'],[45,'45 s']];
 const STEP=1100,SHOW=1400,ANN=1900;
 // debe coincidir con VERSION de sw.js (tuercas-vN)
-const APP_VERSION='2';
+const APP_VERSION='3';
 const PROTO=1,PREFIX='tuercas-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 const BEAT=2000,SILENT=10000,AWAY=60000;
 // identifica a este celular para volver a su asiento si se cae la conexión
@@ -409,7 +409,7 @@ function saveGame(){
   const r=S.rec,c=Juegos.cuenta();
   const datos={clave:S.gid+'-'+r.seed.toString(36),en_linea:S.online,modo:'robot',
     // «lunas» = piezas sanas al final (el mismo campo que usan los otros juegos)
-    jugadores:r.seats.map((s,i)=>({nombre:(i===0&&c?c.nombre:s.name)||'Jugador',tipo:s.kind==='bot'?'compu':'persona',usuario:i===0?myUid():s.uid||null,lunas:TU.sanas(S,i),...(s.kind==='bot'?{diff:s.diff}:{}),...(Object.keys(S.players[i].feats||{}).length?{hazanas:{...S.players[i].feats}}:{})})),
+    jugadores:r.seats.map((s,i)=>({nombre:(i===0&&c?c.nombre:s.name)||'Jugador',tipo:s.kind==='bot'?'compu':'persona',usuario:i===0?myUid():s.uid||null,lunas:TU.sanas(S,i),...(s.kind==='bot'?{diff:s.diff}:{}),...(Object.keys(S.players[i].feats||{}).length?{hazanas:{...S.players[i].feats}}:{}),...(Object.keys(S.players[i].golpes||{}).length?{golpes:{...S.players[i].golpes}}:{})})),
     ganador:S.winner,turnos:r.acts.length,duracion_s:Math.round((Date.now()-(S.t0||Date.now()))/1000),
     jugada:new Date().toISOString(),repeticion:r};
   Juegos.hazanasGenerales(datos);
