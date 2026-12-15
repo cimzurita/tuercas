@@ -22,7 +22,8 @@ En tu turno juegas una carta o descartas de 1 a 3, y robas hasta tener 3.
 - `engine.js`: reglas, computadora (distraída, normal y experta), vistas por asiento y repeticiones. Sin pantalla.
 - `art.js`: dibujos SVG de las cartas y del robot.
 - `index.html`: la página: partida, tutorial, salas en línea (PeerJS), espectadores, revancha y repeticiones.
-- `cuenta.js`, `avatar.js`, `voz.js`, `supabase-config.js`: compartidos con Monstruos del Clóset y Tercia (se editan en Monstruos y se copian).
+- `cuenta.js`: vive en el repositorio `juegos` (la página central) y se carga con `../juegos/cuenta.js`.
+- `avatar.js`, `voz.js`, `supabase-config.js`: compartidos con Monstruos del Clóset y Tercia (se editan en Monstruos y se copian).
 - `tools/simular.js`: `node tools/simular.js 3000` juega partidas entre computadoras y revisa que no se pierdan cartas y que las repeticiones coincidan.
 
 ## Versión
