@@ -113,6 +113,7 @@ button.pile:hover,button.pile:focus-visible{background:#ffffff12}
 .pilad .tc.big{width:118px;flex:none}
 .pilad p{margin:4px 0 0;line-height:1.4}
 .pilad small{color:var(--mute)}
+.pjuega{margin:0 0 4px;font-size:14px}
 .pilares{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .pilares span{background:#ffffff12;border-radius:99px;padding:3px 9px;font-size:13px}
 .log{font-size:14px;color:var(--mute);margin:0;padding-left:18px;max-height:140px;overflow:auto}
@@ -272,7 +273,8 @@ body.athome{overflow:hidden}
   <p class="hint" id="piezaP" style="text-align:left"></p>
   <div class="pilad" id="piezaD"></div>
   <div class="pilaver" id="piezaL"></div>
-  <div class="row"><button class="btn pri" id="bPiezaOk">Cerrar</button></div>
+  <p class="pjuega" id="piezaJ" hidden></p>
+  <div class="row"><button class="btn pri" id="bPiezaOk">Cerrar</button><button class="btn pri" id="bPiezaJugar" hidden>Jugar</button></div>
 </dialog>
 
 <dialog id="dMsg">
@@ -339,7 +341,7 @@ const DIFFS=[['facil','Distraída'],['normal','Normal'],['dificil','Experta']];
 const SECS=[[0,'Sin límite'],[15,'15 s'],[20,'20 s'],[30,'30 s'],[45,'45 s']];
 const STEP=1100,SHOW=1400,ANN=1900;
 // debe coincidir con VERSION de sw.js (tuercas-vN)
-const APP_VERSION='7';
+const APP_VERSION='8';
 const PROTO=1,PREFIX='tuercas-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 const BEAT=2000,SILENT=10000,AWAY=60000;
 // identifica a este celular para volver a su asiento si se cae la conexión
@@ -1192,11 +1194,42 @@ function pintarPieza(){
   $('piezaT').textContent=TIPOS[t].n;
   $('piezaP').textContent=`${quien} · ${estado}.`;
   const cartas=[['pieza',z.id],...z.ox.map(id=>['ox',id]),...z.ac.map(id=>['ac',id])];
-  const sel=cartas[piezaVer.c]?piezaVer.c:0,id=cartas[sel][1];
-  $('piezaD').innerHTML=`${cardBig(id)}<div><small>${esc(TIPO_CARTA[CARTAS[id].k]||'Especial')}${sel?' · encima de la pieza':''}</small><br><b>${esc(cardName(id))}</b><p>${esc(TU.texto(id))}</p></div>`;
-  $('piezaL').innerHTML=cartas.length>1?cartas.map(([q,id],c)=>`<button type="button" data-pc="${c}" class="${c===sel?'sel':''}" aria-pressed="${c===sel}">${cardMini(id)}<span>${q==='pieza'?'La pieza':esc(cardName(id))}</span></button>`).join(''):'';
+  const ci=cartas[piezaVer.c]?piezaVer.c:0,id=cartas[ci][1];
+  $('piezaD').innerHTML=`${cardBig(id)}<div><small>${esc(TIPO_CARTA[CARTAS[id].k]||'Especial')}${ci?' · encima de la pieza':''}</small><br><b>${esc(cardName(id))}</b><p>${esc(TU.texto(id))}</p></div>`;
+  const j=jugadaEn(k,t),bj=$('bPiezaJugar'),pj=$('piezaJ');
+  bj.hidden=!j;bj.textContent=j&&j.elegir?'Elegir esta pieza':'Jugar';
+  pj.hidden=!(myMove()&&sel.card!=null);
+  if(!pj.hidden)pj.innerHTML=`Tu carta: <b>${esc(cardName(sel.card))}</b> · ${j?(j.elegir?'elige esta pieza y luego la tuya que das a cambio.':'se puede jugar aquí.'):'no se puede jugar aquí.'}`;
+  $('bPiezaOk').className=j?'btn':'btn pri';
+  $('piezaL').innerHTML=cartas.length>1?cartas.map(([q,id],c)=>`<button type="button" data-pc="${c}" class="${c===ci?'sel':''}" aria-pressed="${c===ci}">${cardMini(id)}<span>${q==='pieza'?'La pieza':esc(cardName(id))}</span></button>`).join(''):'';
 }
-function verPieza(k,t){piezaVer={k,t,c:0};pintarPieza();if(!isOpen('dPieza'))$('dPieza').showModal();}
+// con una carta elegida: qué pasa si se juega en esta pieza. {mv} = se puede jugar ya; {elegir} = intercambio con varias piezas tuyas posibles
+function jugadaEn(k,t){
+  if(!myMove()||sel.card==null)return null;
+  const ops=opsFor(sel.card),kind=CARTAS[sel.card].k;
+  let ms=[];
+  if(kind==='oxido'||kind==='iman')ms=ops.filter(o=>o.p===k&&o.t===t);
+  else if(kind==='aceite')ms=k===0?ops.filter(o=>o.t===t):[];
+  else if(kind==='corto')ms=ops.filter(o=>o.p===k);
+  else if(kind==='cambio'){
+    if(k>0){ms=ops.filter(o=>o.p===k&&o.t===t);if(ms.length>1)return {elegir:true,p:k,t};}
+    else if(sel.p!=null)ms=ops.filter(o=>o.p===sel.p&&o.t===sel.t&&o.m===t);
+  }
+  return ms.length===1?{mv:ms[0]}:null;
+}
+function verPieza(k,t){
+  piezaVer={k,t,c:0};
+  // la pieza tocada también queda elegida en la mesa, como antes
+  const j=jugadaEn(k,t);
+  if(j&&j.mv){sel.p=j.mv.p??null;sel.t=j.mv.t??null;sel.m=j.mv.m??null;render();}
+  pintarPieza();if(!isOpen('dPieza'))$('dPieza').showModal();
+}
+$('bPiezaJugar').onclick=()=>{
+  if(!piezaVer)return;const j=jugadaEn(piezaVer.k,piezaVer.t);$('dPieza').close();
+  if(!j)return;
+  if(j.elegir){sel.p=j.p;sel.t=j.t;sel.m=null;render();return;}
+  const m={card:sel.card};if(j.mv.p!=null)m.p=j.mv.p;if(j.mv.t!=null)m.t=j.mv.t;if(j.mv.m!=null)m.m=j.mv.m;sendMove(m);
+};
 $('piezaL').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(b){piezaVer.c=+b.dataset.pc;pintarPieza();}});
 $('bPiezaOk').onclick=()=>$('dPieza').close();
 $('dMsg').addEventListener('close',homeIfIdle);
@@ -1353,9 +1386,9 @@ document.addEventListener('click',e=>{
   // tocar el lugar vacío de tu robot pone ahí la pieza elegida (igual que el botón Jugar)
   const hu=e.target.closest('[data-hueco]');
   if(hu&&myMove()&&sel.card!=null){const E=etapa();if(E.mv&&CARTAS[sel.card].k==='pieza'){sendMove({card:sel.card});return;}}
-  // tocar una pieza de un robot muestra sus cartas, salvo cuando se está eligiendo a quién va la jugada
+  // tocar una pieza de un robot muestra sus cartas; si la carta elegida se puede jugar ahí, el diálogo trae el botón Jugar
   const inf=e.target.closest('[data-info]'),rb=e.target.closest('[data-rob]');
-  if(inf&&rb&&V&&!(myMove()&&(e.target.closest('[data-pz]')||e.target.closest('[data-tg]')))){verPieza(+rb.dataset.rob,+inf.dataset.info);return;}
+  if(inf&&rb&&V){verPieza(+rb.dataset.rob,+inf.dataset.info);return;}
   if(!myMove())return;
   const hc=e.target.closest('[data-hc]');
   if(hc){
