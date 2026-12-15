@@ -102,6 +102,13 @@ button.tc.big:hover{transform:translateY(-4px)}
 .pile{display:grid;justify-items:center;gap:4px;text-align:center}
 .pile small{color:var(--mute);font-size:13px}
 .pile b{font:400 20px Bungee,sans-serif}
+button.pile{background:none;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:12px;padding:4px}
+button.pile:hover,button.pile:focus-visible{background:#ffffff12}
+.pilaver{display:flex;flex-wrap:wrap;gap:8px;max-height:48dvh;overflow:auto;padding:4px 0}
+.pilaver figure{margin:0;display:grid;justify-items:center;gap:3px;width:62px;font-size:11px;line-height:1.2;text-align:center;color:var(--mute)}
+.pilaver figure:first-child{color:var(--ink)}
+.pilares{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.pilares span{background:#ffffff12;border-radius:99px;padding:3px 9px;font-size:13px}
 .log{font-size:14px;color:var(--mute);margin:0;padding-left:18px;max-height:140px;overflow:auto}
 /* yo */
 .me{position:relative;background:#00000033;border:2px solid transparent;border-radius:18px;padding:12px;display:grid;grid-template-columns:minmax(120px,210px) 1fr;gap:12px;align-items:start}
@@ -245,6 +252,14 @@ body.athome{overflow:hidden}
   <div class="row" id="onRow"></div>
 </dialog>
 
+<dialog id="dPila">
+  <h2>Pila de descarte</h2>
+  <p class="hint" id="pilaP" style="text-align:left"></p>
+  <div class="pilares" id="pilaR"></div>
+  <div class="pilaver" id="pilaL"></div>
+  <div class="row"><button class="btn pri" id="bPilaOk">Cerrar</button></div>
+</dialog>
+
 <dialog id="dMsg">
   <h2 id="msgT"></h2>
   <p id="msgP"></p>
@@ -309,7 +324,7 @@ const DIFFS=[['facil','Distraída'],['normal','Normal'],['dificil','Experta']];
 const SECS=[[0,'Sin límite'],[15,'15 s'],[20,'20 s'],[30,'30 s'],[45,'45 s']];
 const STEP=1100,SHOW=1400,ANN=1900;
 // debe coincidir con VERSION de sw.js (tuercas-vN)
-const APP_VERSION='4';
+const APP_VERSION='5';
 const PROTO=1,PREFIX='tuercas-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 const BEAT=2000,SILENT=10000,AWAY=60000;
 // identifica a este celular para volver a su asiento si se cae la conexión
@@ -621,7 +636,8 @@ function render(){
     </div>`;}).join('');
   // centro
   $('piles').innerHTML=`<div class="pile"><span class="tc mini back"></span><b>${V.deck}</b><small>en el mazo</small></div>
-    <div class="pile">${V.tope==null?cardMini(null):cardMini(V.tope,{cls:done&&V.last.card===V.tope?'flash':''})}<b>${V.pila}</b><small>en la pila</small></div>`;
+    <button class="pile" id="bPila" aria-label="Ver la pila de descarte (${V.pila} cartas)" title="Ver las cartas de la pila">${V.tope==null?cardMini(null):cardMini(V.tope,{cls:done&&V.last.card===V.tope?'flash':''})}<b>${V.pila}</b><small>en la pila · ver</small></button>`;
+  if(isOpen('dPila'))pintarPila();
   $('log').innerHTML=V.log.slice(1,7).map(t=>`<li>${esc(t)}</li>`).join('');
   // yo
   const me=P[0];
@@ -1033,7 +1049,7 @@ function cleanView(v){
     efecto:['quita','cae','oxida','limpia','blinda','protege'].includes(l.efecto)?l.efecto:'',descarta:I(l.descarta,0,TU.MANO,0),recicla:l.recicla==null?null:cid(l.recicla),gana:seat(l.gana)}:null;
   return {online:true,mira:!!v.mira,gid:T(v.gid,12),tick:I(v.tick,0,1e9,0),secs:I(v.secs,0,120,0),
     phase:['play','done','over'].includes(v.phase)?v.phase:'play',turn:I(v.turn,0,n-1,0),players,deck:I(v.deck,0,NC+1,0),pila:I(v.pila,0,NC+1,0),
-    tope:v.tope==null?null:cid(v.tope),log:A(v.log,8).map(s=>T(s,220)),last:L,winner:v.winner==null?null:I(v.winner,0,n-1,0),
+    tope:v.tope==null?null:cid(v.tope),pilaVer:Array.isArray(v.pilaVer)?A(v.pilaVer,NC+1).map(cid):null,log:A(v.log,8).map(s=>T(s,220)),last:L,winner:v.winner==null?null:I(v.winner,0,n-1,0),
     pause:v.pause&&typeof v.pause==='object'?{p:I(v.pause.p,0,n-1,0),left:I(v.pause.left,0,AWAY,0)}:null};
 }
 function onHostMsg(msg,fail){
@@ -1135,6 +1151,16 @@ $('dOnline').addEventListener('click',e=>{
 });
 $('dOnline').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='inCode'){e.preventDefault();$('dOnline').querySelector('[data-on=join]').click();}});
 $('bMsgOk').onclick=()=>$('dMsg').close();
+// pila de descarte: la última arriba; si el anfitrión es de una versión anterior solo se sabe el tope
+function pintarPila(){
+  const L=(V&&(V.pilaVer||(V.tope!=null?[V.tope]:[])))||[],ids=[...L].reverse();
+  $('pilaP').textContent=!ids.length?'La pila está vacía.':V.pilaVer?`${ids.length} ${ids.length===1?'carta':'cartas'}, la más reciente primero. Cuando se acaba el mazo, la pila se baraja y empieza de nuevo.`:'Solo se ve la carta de arriba: el anfitrión tiene una versión anterior del juego.';
+  const cuenta={};ids.forEach(id=>{const n=cardName(id);cuenta[n]=(cuenta[n]||0)+1;});
+  $('pilaR').innerHTML=Object.values(cuenta).every(k=>k<2)?'':Object.entries(cuenta).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([n,k])=>`<span>${esc(n)}${k>1?` ×${k}`:''}</span>`).join('');
+  $('pilaL').innerHTML=ids.map(id=>`<figure>${cardMini(id)}<figcaption>${esc(cardName(id))}</figcaption></figure>`).join('');
+}
+$('piles').addEventListener('click',e=>{if(e.target.closest('#bPila')&&V){pintarPila();$('dPila').showModal();}});
+$('bPilaOk').onclick=()=>$('dPila').close();
 $('dMsg').addEventListener('close',homeIfIdle);
 
 /* --- menú --- */

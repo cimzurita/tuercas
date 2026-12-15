@@ -1,7 +1,7 @@
 // Tuercas: permite jugar sin conexión.
 // Cambia VERSION cada vez que publiques una versión nueva para que los celulares la descarguen,
 // y también APP_VERSION en index.html (es la que se ve en la pantalla de inicio).
-const VERSION = 'tuercas-v4';
+const VERSION = 'tuercas-v5';
 const SHELL = [
   './',
   './index.html',

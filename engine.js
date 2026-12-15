@@ -285,7 +285,7 @@ function view(S, seat, all) {
   const L = S.last;
   return {
     gid: S.gid, tick: S.tick, phase: S.phase, turn: rot(S.turn), online: S.online, secs: S.secs, players,
-    deck: S.deck.length, pila: S.pila.length, tope: S.pila.length ? S.pila[S.pila.length - 1] : null, log: S.log.slice(0, 8),
+    deck: S.deck.length, pila: S.pila.length, tope: S.pila.length ? S.pila[S.pila.length - 1] : null, pilaVer: [...S.pila], log: S.log.slice(0, 8),
     last: L ? { p: rot(L.p), card: L.card ?? null, tp: rot(L.tp ?? null), t: L.t ?? null, m: L.m ?? null, efecto: L.efecto || '', descarta: L.descarta || 0,
       recicla: L.recicla != null && (L.p === seat || all) ? L.recicla : null, gana: rot(L.gana ?? null) } : null,
     winner: rot(S.winner)
