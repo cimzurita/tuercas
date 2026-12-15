@@ -267,6 +267,14 @@ body.athome{overflow:hidden}
   <div class="row"><button class="btn pri" id="bPilaOk">Cerrar</button></div>
 </dialog>
 
+<dialog id="dPieza">
+  <h2 id="piezaT"></h2>
+  <p class="hint" id="piezaP" style="text-align:left"></p>
+  <div class="pilad" id="piezaD"></div>
+  <div class="pilaver" id="piezaL"></div>
+  <div class="row"><button class="btn pri" id="bPiezaOk">Cerrar</button></div>
+</dialog>
+
 <dialog id="dMsg">
   <h2 id="msgT"></h2>
   <p id="msgP"></p>
@@ -331,7 +339,7 @@ const DIFFS=[['facil','Distraída'],['normal','Normal'],['dificil','Experta']];
 const SECS=[[0,'Sin límite'],[15,'15 s'],[20,'20 s'],[30,'30 s'],[45,'45 s']];
 const STEP=1100,SHOW=1400,ANN=1900;
 // debe coincidir con VERSION de sw.js (tuercas-vN)
-const APP_VERSION='6';
+const APP_VERSION='7';
 const PROTO=1,PREFIX='tuercas-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 const BEAT=2000,SILENT=10000,AWAY=60000;
 // identifica a este celular para volver a su asiento si se cae la conexión
@@ -638,13 +646,14 @@ function render(){
     const cls=['rv',V.turn===k&&!over?'on':'',can?'pick':'',sel.p===k?'chosen':'',done&&V.last.tp===k?'hit':''].join(' ');
     return `<div class="${cls}" data-rob="${k}" ${can?`data-tg="${k}" role="button" tabindex="0" aria-label="Elegir a ${esc(pl.name)}"`:''}>${bubble(k)}
       <div class="who">${face(pl.color,true,pl)}<div><b>${esc(pl.name)}</b>${cuenta(pl)}</div>${badges(pl)}</div>
-      ${ART.robot(pl.robot,{elegibles:E.falta==='suya'?E.pz[k]:null,marcar:sel.p===k?sel.t:null})}${chips(pl)}
+      ${ART.robot(pl.robot,{info:true,elegibles:E.falta==='suya'?E.pz[k]:null,marcar:sel.p===k?sel.t:null})}${chips(pl)}
       <div class="minis">${pl.hand.map(id=>cardMini(id)).join('')}</div>
     </div>`;}).join('');
   // centro
   $('piles').innerHTML=`<div class="pile"><span class="tc mini back"></span><b>${V.deck}</b><small>en el mazo</small></div>
     <button class="pile" id="bPila" aria-label="Ver la pila de descarte (${V.pila} cartas)" title="Ver las cartas de la pila">${V.tope==null?cardMini(null):cardMini(V.tope,{cls:done&&V.last.card===V.tope?'flash':''})}<b>${V.pila}</b><small>en la pila · ver</small></button>`;
   if(isOpen('dPila'))pintarPila();
+  if(isOpen('dPieza')&&piezaVer)pintarPieza();
   $('log').innerHTML=V.log.slice(1,7).map(t=>`<li>${esc(t)}</li>`).join('');
   // yo
   const me=P[0];
@@ -655,7 +664,7 @@ function render(){
     return cardBig(id,{btn:my,cls:[sel.card===id?'sel':'',sel.card!=null&&sel.card!==id?'dim':'',nop?'nop':'',mk?'mk sel':''].join(' ')});
   }).join('');
   $('me').innerHTML=`${bubble(0)}<div class="mehead">${face(me.color,true,me)}<b style="font:800 18px Nunito,sans-serif">${me.me?'Tu robot':'Robot de '+esc(me.name)}</b>${cuenta(me)}${badges(me)}</div>
-    <div class="myrobot" data-rob="0">${ART.robot(me.robot,{elegibles:E.falta==='mia'?E.pz[0]:null,marcar:sel.card!=null&&CARTAS[sel.card].k==='aceite'?sel.t:sel.m})}${chips(me)}</div>
+    <div class="myrobot" data-rob="0">${ART.robot(me.robot,{info:true,hueco:E.mv&&CARTAS[sel.card].k==='pieza'?CARTAS[sel.card].t:null,elegibles:E.falta==='mia'?E.pz[0]:null,marcar:sel.card!=null&&CARTAS[sel.card].k==='aceite'?sel.t:sel.m})}${chips(me)}</div>
     <div class="side"><div class="hand">${hand}</div>${V.mira?'<p class="hint">👀 Estás mirando: no ves las cartas de nadie. Entras a la mesa cuando termine la partida.</p>':''}${actionPanel(my,E)}</div>`;
 }
 function actionPanel(my,E){
@@ -1174,6 +1183,22 @@ let pilaSel=null;
 $('pilaL').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;const k=+b.dataset.pv,id=+b.dataset.id;pilaSel=pilaSel&&pilaSel.k===k?null:{k,id};pintarPila();});
 $('piles').addEventListener('click',e=>{if(e.target.closest('#bPila')&&V){pilaSel=null;pintarPila();$('dPila').showModal();}});
 $('bPilaOk').onclick=()=>$('dPila').close();
+// pieza de un robot: la carta y lo que tiene encima (óxidos y aceites), cada una con su texto
+let piezaVer=null;
+function pintarPieza(){
+  const {k,t}=piezaVer,pl=V&&V.players[k],z=pl&&pl.robot.find(x=>x.t===t);
+  if(!z){$('dPieza').close();return;}
+  const quien=k===0?'Tu robot':`Robot de ${pl.name}`,estado=z.ac.length>=2?'blindada: ya nada la afecta':z.ox.length?'oxidada: no cuenta como sana; con otro óxido se cae':z.ac.length?'protegida con aceite: un óxido solo le quita el aceite':'sana';
+  $('piezaT').textContent=TIPOS[t].n;
+  $('piezaP').textContent=`${quien} · ${estado}.`;
+  const cartas=[['pieza',z.id],...z.ox.map(id=>['ox',id]),...z.ac.map(id=>['ac',id])];
+  const sel=cartas[piezaVer.c]?piezaVer.c:0,id=cartas[sel][1];
+  $('piezaD').innerHTML=`${cardBig(id)}<div><small>${esc(TIPO_CARTA[CARTAS[id].k]||'Especial')}${sel?' · encima de la pieza':''}</small><br><b>${esc(cardName(id))}</b><p>${esc(TU.texto(id))}</p></div>`;
+  $('piezaL').innerHTML=cartas.length>1?cartas.map(([q,id],c)=>`<button type="button" data-pc="${c}" class="${c===sel?'sel':''}" aria-pressed="${c===sel}">${cardMini(id)}<span>${q==='pieza'?'La pieza':esc(cardName(id))}</span></button>`).join(''):'';
+}
+function verPieza(k,t){piezaVer={k,t,c:0};pintarPieza();if(!isOpen('dPieza'))$('dPieza').showModal();}
+$('piezaL').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(b){piezaVer.c=+b.dataset.pc;pintarPieza();}});
+$('bPiezaOk').onclick=()=>$('dPieza').close();
 $('dMsg').addEventListener('close',homeIfIdle);
 
 /* --- menú --- */
@@ -1325,6 +1350,12 @@ document.addEventListener('click',e=>{
     }
   }
   if(!$('reacts').hidden&&!e.target.closest('#reacts'))$('reacts').hidden=true;
+  // tocar el lugar vacío de tu robot pone ahí la pieza elegida (igual que el botón Jugar)
+  const hu=e.target.closest('[data-hueco]');
+  if(hu&&myMove()&&sel.card!=null){const E=etapa();if(E.mv&&CARTAS[sel.card].k==='pieza'){sendMove({card:sel.card});return;}}
+  // tocar una pieza de un robot muestra sus cartas, salvo cuando se está eligiendo a quién va la jugada
+  const inf=e.target.closest('[data-info]'),rb=e.target.closest('[data-rob]');
+  if(inf&&rb&&V&&!(myMove()&&(e.target.closest('[data-pz]')||e.target.closest('[data-tg]')))){verPieza(+rb.dataset.rob,+inf.dataset.info);return;}
   if(!myMove())return;
   const hc=e.target.closest('[data-hc]');
   if(hc){
@@ -1348,7 +1379,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!$('reacts').hidden)$('reacts').hidden=true;
-  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-tg],[data-pz]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-tg],[data-pz],[data-info],[data-hueco]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
 });
 
 // referencia de cartas en las reglas y logo del menú

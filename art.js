@@ -65,12 +65,14 @@ function art(id) {
 const color = id => { const c = TU.CARTAS[id]; return c.t != null ? COL[c.t] : ESP[c.k]; };
 
 // el robot completo: lo que tiene se dibuja armado; lo que falta, punteado
-// robot: [{t, ox:[], ac:[]}], o: {chico, marcar: t (pieza resaltada), elegibles: [t]}
+// robot: [{t, ox:[], ac:[]}], o: {chico, marcar: t (pieza resaltada), elegibles: [t], info: las piezas se pueden tocar para leerlas,
+//   hueco: t (el lugar vacío donde se puede poner la pieza elegida)}
 function robot(r, o = {}) {
   const por = {}; (r || []).forEach(z => { por[z.t] = z; });
   const parte = (t, dibujo, caja) => {
     const z = por[t];
     // la universal no es obligatoria: si no la tiene, no se marca su lugar
+    if (!z && o.hueco === t) return `<g data-hueco="${t}" role="button" tabindex="0" aria-label="Poner aquí: ${TU.TIPOS[t].n}" style="cursor:pointer">${caja('#ffffff14', 'var(--acc,#ffb02e)', '6 4')}<g class="tu-latido">${caja('none', 'var(--acc,#ffb02e)', '6 4')}</g></g>`;
     if (!z && t === 4) return '';
     if (!z) return `<g opacity=".5">${caja('none', '#ffffff55', '5 4')}</g>`;
     const c = COL[t], d = oscuro(c);
@@ -82,7 +84,8 @@ function robot(r, o = {}) {
     const sel = o.elegibles && o.elegibles.includes(t);
     if (sel) s += `<rect x="${x - 5}" y="${y - 5}" width="${w + 10}" height="${h + 10}" rx="12" fill="#ffffff10" stroke="var(--acc,#ffb02e)" stroke-width="3" stroke-dasharray="6 4" class="tu-latido"/>`;
     if (o.marcar === t) s += `<rect x="${x - 5}" y="${y - 5}" width="${w + 10}" height="${h + 10}" rx="12" fill="none" stroke="#fff" stroke-width="3"/>`;
-    return `<g${sel ? ` data-pz="${t}" role="button" tabindex="0" aria-label="${TU.TIPOS[t].n}" style="cursor:pointer"` : ''}>${s}</g>`;
+    const toca = sel || o.info;
+    return `<g${sel ? ` data-pz="${t}"` : ''}${o.info ? ` data-info="${t}"` : ''}${toca ? ` role="button" tabindex="0" aria-label="${TU.TIPOS[t].n}" style="cursor:pointer"` : ''}>${s}</g>`;
   };
   const caja = (x, y, w, h, rx) => { const f = (fill, st, da) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${st}" stroke-width="3"${da ? ` stroke-dasharray="${da}"` : ''}/>`; f.box = [x, y, w, h]; return f; };
   const cab = caja(34, 12, 52, 36, 10), tor = caja(32, 52, 56, 44, 12), bra = caja(8, 54, 112, 40, 8), rue = caja(28, 102, 64, 32, 10), uni = caja(94, 6, 30, 30, 15);
