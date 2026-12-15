@@ -49,11 +49,11 @@ header .sp{flex:1}
 .clock .bar i{display:block;height:100%;width:100%;background:var(--acc);transition:width .1s linear}
 .clock.low .bar i{background:var(--bad)}
 /* robots */
-.robot{display:block;width:100%;height:auto;overflow:visible}
+.robot{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 3px 0 #0008)}
 .tu-latido{animation:latido 1s ease-in-out infinite}
 @keyframes latido{50%{opacity:.35}}
 .rivals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.rv{position:relative;background:#00000028;border:2px solid transparent;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.rv{position:relative;background:linear-gradient(180deg,#ffffff0c,#00000030);border:2px solid transparent;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 1px 0 #ffffff1c,inset 0 -3px 0 #0005,0 6px 14px #0006}
 .rv.on{border-color:var(--acc);background:#ffb02e12}
 .rv.pick{border-color:#ffffff70;border-style:dashed;cursor:pointer}
 .rv.pick:hover{background:#ffffff14}
@@ -74,26 +74,33 @@ header .sp{flex:1}
 .minis{display:flex;gap:4px;flex-wrap:wrap;align-items:flex-end;justify-content:center}
 .lbl{font-size:12px;color:var(--mute);display:block;margin-bottom:2px}
 /* cartas */
-.tc{position:relative;flex:none;border:0;padding:0;border-radius:10px;background:linear-gradient(160deg,#f4f7f9,#d6dde3);box-shadow:inset 0 0 0 2px #1a2129,inset 0 0 0 5px var(--c),inset 0 0 0 6px #1a2129,0 3px 0 #05070a;color:#18202a;display:grid;place-items:center}
-.tc.mini{width:40px;height:56px;border-radius:7px;box-shadow:inset 0 0 0 1.5px #1a2129,inset 0 0 0 3.5px var(--c),0 2px 0 #05070a;padding:3px}
+/* 2.5D: las cartas tienen grosor (sombras apiladas), brillo de luz y se inclinan al tocarlas */
+.tc{--grosor:0 1px 0 #c3ccd4,0 2px 0 #a9b4be,0 3px 0 #8c98a3,0 4px 0 #4f5a64,0 7px 10px #000b;--rx:0deg;--ry:0deg;--ty:0px;position:relative;flex:none;border:0;padding:0;border-radius:10px;background:linear-gradient(128deg,#ffffffa0 0,#fff0 34%),linear-gradient(160deg,#f4f7f9,#d6dde3);box-shadow:inset 0 0 0 2px #1a2129,inset 0 0 0 5px var(--c),inset 0 0 0 6px #1a2129,var(--grosor);color:#18202a;display:grid;place-items:center}
+.tc.mini{width:40px;height:56px;border-radius:7px;box-shadow:inset 0 0 0 1.5px #1a2129,inset 0 0 0 3.5px var(--c),0 1px 0 #a9b4be,0 2px 0 #4f5a64,0 4px 5px #000a;padding:3px}
+.tc svg{filter:drop-shadow(0 2px 1px #0006)}
 .tc.mini svg{width:32px;height:32px}
-.tc.back{background:repeating-linear-gradient(135deg,#334454 0 6px,#2a3948 6px 12px);box-shadow:inset 0 0 0 2px #cfd8df,0 2px 0 #05070a}
+.tc.back{background:linear-gradient(128deg,#ffffff30 0,#fff0 40%),repeating-linear-gradient(135deg,#334454 0 6px,#2a3948 6px 12px);box-shadow:inset 0 0 0 2px #cfd8df,0 1px 0 #1d2832,0 2px 0 #0d1218,0 4px 5px #000a}
+/* el mazo: varias cartas apiladas */
+.pile .tc.mini:not(.gone){margin:0 9px 10px 0}
+.pile .tc.mini.back{box-shadow:inset 0 0 0 2px #cfd8df,2px 2px 0 #1d2832,3px 3px 0 #cfd8df,5px 5px 0 #1d2832,6px 6px 0 #cfd8df,8px 8px 0 #1d2832,9px 11px 10px #000b}
+.pile .tc.mini:not(.back):not(.gone){box-shadow:inset 0 0 0 1.5px #1a2129,inset 0 0 0 3.5px var(--c),2px 2px 0 #c3ccd4,3px 3px 0 #1a2129,5px 5px 0 #c3ccd4,6px 7px 8px #000b}
 .tc.back::after{content:'⚙';color:#cfd8df;font-size:18px}
 .tc.gone{background:none;box-shadow:none;border:2px dashed #ffffff30}
-.tc.big{width:100%;aspect-ratio:5/7.4;border-radius:12px;grid-template-rows:auto 1fr auto auto;padding:8px 6px 6px;transition:transform .2s;container-type:inline-size}
+.tc.big{width:100%;aspect-ratio:5/7.4;border-radius:12px;grid-template-rows:auto 1fr auto auto;padding:8px 6px 6px;transition:transform .2s,box-shadow .2s;container-type:inline-size;transform:perspective(700px) translateY(var(--ty)) rotateX(var(--rx)) rotateY(var(--ry))}
+button.tc.big.tilt{transition:transform .06s,box-shadow .2s}
 .tc.big .tp{font:400 max(10px,8.5cqw)/1 Bungee,sans-serif;color:var(--c);filter:brightness(.7);justify-self:start;padding-left:6px}
 .tc.big svg{width:62%;height:auto}
 .tc.big .nm{font:800 max(12px,11cqw)/1.05 Nunito,sans-serif;text-align:center;padding:0 4px}
 .tc.big .tx{font:700 max(10px,7.2cqw)/1.2 Nunito,sans-serif;text-align:center;padding:2px 6px 4px;color:#45525e}
-button.tc.big:hover{transform:translateY(-4px)}
-.tc.big.sel{transform:translateY(-12px);box-shadow:inset 0 0 0 2px #1a2129,inset 0 0 0 5px var(--c),inset 0 0 0 6px #1a2129,0 0 0 4px var(--acc),0 8px 0 #05070a}
+button.tc.big:hover{--ty:-5px;--grosor:0 1px 0 #c3ccd4,0 2px 0 #a9b4be,0 3px 0 #8c98a3,0 4px 0 #4f5a64,0 12px 16px #000c}
+.tc.big.sel,button.tc.big.sel:hover{--ty:-14px;--rx:10deg;box-shadow:inset 0 0 0 2px #1a2129,inset 0 0 0 5px var(--c),inset 0 0 0 6px #1a2129,0 0 0 4px var(--acc),0 1px 0 #c3ccd4,0 3px 0 #8c98a3,0 5px 0 #4f5a64,0 22px 24px #000d}
 .tc.big.dim{opacity:.45}
 .tc.big.nop{opacity:.7}
 .tc.big.nop::before{content:'No se puede ahora';position:absolute;top:-9px;left:8%;right:8%;padding:2px 0;border-radius:6px;background:#1a2129d0;color:#fff;font:800 max(9px,7cqw)/1.1 Nunito,sans-serif;text-align:center}
-.tc.big.mk{box-shadow:inset 0 0 0 2px #1a2129,inset 0 0 0 5px var(--c),inset 0 0 0 6px #1a2129,0 0 0 4px var(--bad),0 3px 0 #05070a}
-.tc.flash{animation:pop .4s ease-out}
-@keyframes pop{from{transform:scale(.5) rotate(-8deg)}to{transform:none}}
-@media(prefers-reduced-motion:reduce){.tc.flash,.rv.hit,.tu-latido{animation:none}.tc{transition:none}}
+.tc.big.mk{box-shadow:inset 0 0 0 2px #1a2129,inset 0 0 0 5px var(--c),inset 0 0 0 6px #1a2129,0 0 0 4px var(--bad),var(--grosor)}
+.tc.flash,.announce .tc.big{animation:voltear .5s ease-out}
+@keyframes voltear{from{transform:perspective(600px) rotateY(-100deg) scale(.8)}60%{transform:perspective(600px) rotateY(12deg) scale(1.04)}to{transform:perspective(600px)}}
+@media(prefers-reduced-motion:reduce){.tc.flash,.announce .tc.big,.rv.hit,.tu-latido{animation:none}.tc{transition:none;--rx:0deg!important;--ry:0deg!important}}
 /* centro */
 .mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;align-items:stretch}
 .panel{background:#00000028;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
@@ -342,7 +349,7 @@ const DIFFS=[['facil','Distraída'],['normal','Normal'],['dificil','Experta']];
 const SECS=[[0,'Sin límite'],[15,'15 s'],[20,'20 s'],[30,'30 s'],[45,'45 s']];
 const STEP=1100,SHOW=1400,ANN=1900;
 // debe coincidir con VERSION de sw.js (tuercas-vN)
-const APP_VERSION='9';
+const APP_VERSION='10';
 const PROTO=1,PREFIX='tuercas-sala-',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 const BEAT=2000,SILENT=10000,AWAY=60000;
 // identifica a este celular para volver a su asiento si se cae la conexión
@@ -590,6 +597,13 @@ function sendMove(mv){
 
 /* --- dibujo --- */
 const cardName=id=>TU.nombre(id);
+// 2.5D: la carta bajo el dedo o el ratón se inclina hacia él
+(()=>{const q=matchMedia('(prefers-reduced-motion: reduce)');
+  document.addEventListener('pointermove',e=>{const b=e.target.closest&&e.target.closest('button.tc.big');if(!b||q.matches)return;
+    const r=b.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+    b.classList.add('tilt');b.style.setProperty('--ry',(x*16).toFixed(1)+'deg');b.style.setProperty('--rx',(-y*16).toFixed(1)+'deg');},{passive:true});
+  const suelta=e=>{const b=e.target.closest&&e.target.closest('button.tc.big');if(b){b.classList.remove('tilt');b.style.removeProperty('--rx');b.style.removeProperty('--ry');}};
+  document.addEventListener('pointerout',suelta,{passive:true});document.addEventListener('pointerup',suelta,{passive:true});})();
 function cardBig(id,o={}){
   if(id==null)return '';
   if(id<0)return `<span class="tc big back" aria-label="Carta boca abajo"></span>`;

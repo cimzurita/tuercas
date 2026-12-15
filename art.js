@@ -5,7 +5,19 @@ const TU = root.TU;
 const COL = TU.TIPOS.map(t => t.c);
 const ESP = { iman: '#e8505b', cambio: '#2bb3c0', corto: '#ffd23f', tormenta: '#7a8cff', reciclaje: '#43c17a' };
 const oscuro = (h, k = .35) => { const n = parseInt(h.slice(1), 16), f = c => Math.round(c * (1 - k)); return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(x => x.toString(16).padStart(2, '0')).join(''); };
-const svg = (b, vb = '0 0 100 100') => `<svg viewBox="${vb}" aria-hidden="true">${b}</svg>`;
+const svg = (b, vb = '0 0 100 100') => `<svg viewBox="${vb}" aria-hidden="true">${vol(b)}</svg>`;
+// Volumen (2.5D): sobre cada figura rellena va una copia con un degradado de luz (brillo arriba, sombra abajo).
+// Los degradados se definen una sola vez en la página (no con display:none, que los apaga en Chrome).
+function luces() {
+  if (typeof document === 'undefined' || document.getElementById('tuLuces')) return;
+  const d = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  d.id = 'tuLuces'; d.setAttribute('aria-hidden', 'true'); d.setAttribute('width', '0'); d.setAttribute('height', '0');
+  d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  d.innerHTML = `<defs><linearGradient id="tuLuz" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/>
+    <stop offset=".58" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient></defs>`;
+  (document.body || document.documentElement).prepend(d);
+}
+const vol = s => { luces(); return s + `<g pointer-events="none">${s.replace(/fill="(?!none)[^"]*"/g, 'fill="url(#tuLuz)"').replace(/stroke="[^"]*"/g, 'stroke="none"')}</g>`; };
 
 // cada pieza por sí sola (en la carta), centrada en 100×100
 function pieza(t, c = COL[t]) {
@@ -76,7 +88,7 @@ function robot(r, o = {}) {
     if (!z && t === 4) return '';
     if (!z) return `<g opacity=".5">${caja('none', '#ffffff55', '5 4')}</g>`;
     const c = COL[t], d = oscuro(c);
-    let s = dibujo(c, d);
+    let s = vol(dibujo(c, d));
     const [x, y, w, h] = caja.box;
     if (z.ox.length) s += `<g opacity=".9"><circle cx="${x + w * .3}" cy="${y + h * .35}" r="${Math.min(w, h) * .16}" fill="#b5562a"/><circle cx="${x + w * .65}" cy="${y + h * .6}" r="${Math.min(w, h) * .12}" fill="#9c4520"/><circle cx="${x + w * .45}" cy="${y + h * .75}" r="${Math.min(w, h) * .07}" fill="#b5562a"/></g>`;
     if (z.ac.length === 1) s += `<path d="M${x + w * .2} ${y + h * .2} l${w * .25} 0" stroke="#ffffffaa" stroke-width="3" stroke-linecap="round"/><path d="M${x + w - 4} ${y + 2} q4 7 0 10 q-4-3 0-10z" fill="#ffd23f" stroke="#7a5b00" stroke-width="1"/>`;
@@ -90,14 +102,15 @@ function robot(r, o = {}) {
   const caja = (x, y, w, h, rx) => { const f = (fill, st, da) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${st}" stroke-width="3"${da ? ` stroke-dasharray="${da}"` : ''}/>`; f.box = [x, y, w, h]; return f; };
   const cab = caja(34, 12, 52, 36, 10), tor = caja(32, 52, 56, 44, 12), bra = caja(8, 54, 112, 40, 8), rue = caja(28, 102, 64, 32, 10), uni = caja(94, 6, 30, 30, 15);
   bra.box = [8, 54, 112, 40];
-  let s = '';
+  // sombra en el piso: el robot se para sobre la mesa
+  let s = '<ellipse cx="60" cy="135" rx="46" ry="5" fill="#000" opacity=".35"/>';
   s += parte(2, (c, d) => `<rect x="10" y="56" width="18" height="36" rx="8" fill="${c}" stroke="${d}" stroke-width="3"/><rect x="92" y="56" width="18" height="36" rx="8" fill="${c}" stroke="${d}" stroke-width="3"/><path d="M12 94 l-3 9 M26 94 l3 9 M94 94 l-3 9 M108 94 l3 9" stroke="${d}" stroke-width="3.5" stroke-linecap="round"/>`,
     (() => { const f = (fill, st, da) => `<rect x="10" y="56" width="18" height="36" rx="8" fill="${fill}" stroke="${st}" stroke-width="3" stroke-dasharray="${da}"/><rect x="92" y="56" width="18" height="36" rx="8" fill="${fill}" stroke="${st}" stroke-width="3" stroke-dasharray="${da}"/>`; f.box = [8, 54, 104, 40]; return f; })());
   s += parte(3, (c, d) => `<rect x="34" y="100" width="52" height="8" rx="3" fill="${d}"/>${[44, 76].map(x => `<circle cx="${x}" cy="118" r="14" fill="#2a2f38" stroke="${d}" stroke-width="3"/><circle cx="${x}" cy="118" r="7" fill="${c}"/>`).join('')}`, rue);
   s += parte(1, (c, d) => `<rect x="32" y="52" width="56" height="46" rx="12" fill="${c}" stroke="${d}" stroke-width="3"/><rect x="44" y="60" width="32" height="20" rx="5" fill="#1b2330"/><path d="M60 76 c-6-4-9-7-6-10 c2-2 5-1 6 1 c1-2 4-3 6-1 c3 3 0 6-6 10z" fill="#ff7a8a"/><circle cx="48" cy="88" r="3" fill="#ffe36a"/><circle cx="60" cy="88" r="3" fill="#7ff3ff"/><circle cx="72" cy="88" r="3" fill="#9dff9d"/>`, tor);
   s += parte(0, (c, d) => `<line x1="60" y1="2" x2="60" y2="12" stroke="${d}" stroke-width="3"/><circle cx="60" cy="3" r="4" fill="#ffe36a"/><rect x="34" y="12" width="52" height="36" rx="10" fill="${c}" stroke="${d}" stroke-width="3"/><rect x="42" y="20" width="36" height="16" rx="7" fill="#1b2330"/><circle cx="52" cy="28" r="4.5" fill="#7ff3ff"/><circle cx="68" cy="28" r="4.5" fill="#7ff3ff"/><rect x="52" y="40" width="16" height="4" rx="2" fill="${d}"/>`, cab);
   s += parte(4, (c, d) => `<g transform="translate(109 21)">${[...Array(6)].map((_, k) => `<rect x="-3.5" y="-15" width="7" height="7" rx="1.5" fill="${c}" stroke="${d}" stroke-width="1.5" transform="rotate(${k * 60})"/>`).join('')}<circle r="11" fill="${c}" stroke="${d}" stroke-width="2.5"/><circle r="4" fill="#ffe36a"/></g>`, uni);
-  return `<svg class="robot" viewBox="0 0 128 138" role="img" aria-label="Robot: ${(r || []).length} ${(r || []).length === 1 ? 'pieza' : 'piezas'}">${s}</svg>`;
+  return `<svg class="robot" viewBox="0 0 128 141" role="img" aria-label="Robot: ${(r || []).length} ${(r || []).length === 1 ? 'pieza' : 'piezas'}">${s}</svg>`;
 }
 // logotipo: el robot completo y sano
 const logo = () => robot([0, 1, 2, 3].map(t => ({ t, ox: [], ac: [] })));
